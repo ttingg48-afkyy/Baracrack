@@ -1,6 +1,6 @@
 
 /* ========================================
-   BARA MASCOT
+   BARA MASCOT ROOT
 ======================================== */
 
 .bara-mascot-root {
@@ -39,22 +39,18 @@
   max-width: none;
   max-height: none;
   object-fit: fill;
-  user-select: none;
-  -webkit-user-drag: none;
-  -webkit-user-select: none;
-  transform-origin: center center;
   box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  transform-origin: center center;
 }
-
-/* Selected character part */
 
 .bara-part.bara-selected {
   outline: 2px dashed #b9ef77;
   outline-offset: 2px;
   filter: drop-shadow(0 0 5px rgba(185, 239, 119, 0.55));
 }
-
-/* Locked character part */
 
 .bara-part.bara-locked {
   outline: 2px dashed #ff9b55;
@@ -63,7 +59,7 @@
 }
 
 /* ========================================
-   EDITOR PANEL
+   ADMIN EDITOR
 ======================================== */
 
 .bara-admin-editor {
@@ -154,6 +150,7 @@
 
 /* ========================================
    SLIDER CONTROLS
+   Virtual slider: 1 step = 1 value
 ======================================== */
 
 .bara-editor-controls {
@@ -182,6 +179,8 @@
   letter-spacing: 0.3px;
 }
 
+/* Range input */
+
 .bara-editor-controls input[type="range"] {
   display: block;
   width: 100%;
@@ -201,18 +200,20 @@
   cursor: grabbing;
 }
 
-/* Chrome / Android track */
+/* Chrome and Android track */
 
-.bara-editor-controls input[type="range"]::-webkit-slider-runnable-track {
+.bara-editor-controls
+input[type="range"]::-webkit-slider-runnable-track {
   width: 100%;
   height: 5px;
   border-radius: 20px;
   background: #394633;
 }
 
-/* Chrome / Android thumb */
+/* Chrome and Android thumb */
 
-.bara-editor-controls input[type="range"]::-webkit-slider-thumb {
+.bara-editor-controls
+input[type="range"]::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   margin-top: -6.5px;
@@ -226,7 +227,8 @@
 
 /* Firefox track */
 
-.bara-editor-controls input[type="range"]::-moz-range-track {
+.bara-editor-controls
+input[type="range"]::-moz-range-track {
   width: 100%;
   height: 5px;
   border-radius: 20px;
@@ -235,7 +237,8 @@
 
 /* Firefox thumb */
 
-.bara-editor-controls input[type="range"]::-moz-range-thumb {
+.bara-editor-controls
+input[type="range"]::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border: 2px solid #10150f;
@@ -248,6 +251,8 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+/* Actual value display */
 
 .bara-control-value {
   min-width: 0;
@@ -366,10 +371,7 @@
     gap: 6px;
   }
 
-  .bara-control-label {
-    font-size: 9px;
-  }
-
+  .bara-control-label,
   .bara-control-value {
     font-size: 9px;
   }
