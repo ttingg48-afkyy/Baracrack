@@ -1,403 +1,396 @@
 
-/* =========================================
-   BARA MASCOT ROOT
-========================================= */
+/* ========================================
+   BARA MASCOT
+======================================== */
 
 .bara-mascot-root {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 18px;
   box-sizing: border-box;
 }
 
-/* =========================================
+/* ========================================
    CHARACTER STAGE
-========================================= */
+======================================== */
 
 .bara-character {
   position: relative;
-  width: 320px;
-  height: 350px;
-  max-width: 100%;
-  margin: 0 auto;
-  isolation: isolate;
+  width: min(100%, 360px);
+  aspect-ratio: 320 / 350;
   overflow: visible;
-  touch-action: pan-y;
+  isolation: isolate;
   box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .bara-character.is-editing {
-  touch-action: none;
-  outline: 1px dashed #b9ef77;
-  outline-offset: 3px;
-  border-radius: 9px;
+  outline: 1px dashed rgba(185, 239, 119, 0.5);
+  outline-offset: 5px;
+  border-radius: 10px;
 }
-
-/* =========================================
-   CHARACTER PARTS
-========================================= */
 
 .bara-part {
   position: absolute;
   display: block;
-  object-fit: contain;
-  object-position: center;
-  pointer-events: none;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
   user-select: none;
-  -webkit-user-select: none;
   -webkit-user-drag: none;
+  -webkit-user-select: none;
+  transform-origin: center center;
   box-sizing: border-box;
 }
 
-.bara-character.is-editing .bara-part {
-  pointer-events: auto;
-  touch-action: none;
-  cursor: grab;
-}
+/* Selected character part */
 
-.bara-character.is-editing .bara-part:active {
-  cursor: grabbing;
-}
-
-/* Selected part */
-
-.bara-character.is-editing .bara-selected {
+.bara-part.bara-selected {
   outline: 2px dashed #b9ef77;
-  outline-offset: 3px;
-  filter: drop-shadow(0 0 6px #b9ef77);
+  outline-offset: 2px;
+  filter: drop-shadow(0 0 5px rgba(185, 239, 119, 0.55));
 }
 
-/* Locked part */
+/* Locked character part */
 
-.bara-character.is-editing .bara-locked {
-  outline: 1px dashed #ffbd66;
-  opacity: 0.85;
-  cursor: not-allowed;
+.bara-part.bara-locked {
+  outline: 2px dashed #ff9b55;
+  outline-offset: 2px;
+  filter: drop-shadow(0 0 4px rgba(255, 155, 85, 0.4));
 }
 
-/* =========================================
-   ADMIN EDITOR
-========================================= */
+/* ========================================
+   EDITOR PANEL
+======================================== */
 
 .bara-admin-editor {
   width: 100%;
-  max-width: 440px;
-  margin: 0 auto;
+  max-width: 560px;
   box-sizing: border-box;
 }
-
-/* =========================================
-   EDITOR PANEL
-========================================= */
 
 .bara-editor-panel {
   width: 100%;
-  margin-top: 10px;
-  padding: 14px;
-  border: 1px solid #43505e;
-  border-radius: 13px;
-  background: #101a24;
-  color: #edf4fb;
+  padding: 17px;
+  border: 1px solid rgba(185, 239, 119, 0.25);
+  border-radius: 15px;
+  background: #10150f;
+  color: #e9f3e2;
   box-sizing: border-box;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
 }
-
-/* =========================================
-   EDITOR HEADER
-========================================= */
 
 .bara-editor-heading {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  margin-bottom: 9px;
 }
 
 .bara-editor-heading strong {
-  color: #d4ffa0;
+  color: #b9ef77;
   font-size: 15px;
-  font-weight: 950;
+  font-weight: 900;
   letter-spacing: 1px;
 }
 
 .bara-editor-heading small {
-  color: #b9ef77;
-  font-size: 11px;
+  color: #a3b99a;
+  font-size: 10px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
 
-/* =========================================
-   HELP TEXT
-========================================= */
-
 .bara-editor-help {
-  display: block;
-  margin: 10px 0 14px;
-  color: #aebdca;
+  margin: 0 0 15px;
+  color: #a9b4a3;
   font-size: 11px;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
-/* =========================================
-   PART SELECTION
-========================================= */
+/* ========================================
+   PART SELECTOR
+======================================== */
 
 .bara-part-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  width: 100%;
+  margin-bottom: 18px;
 }
 
 .bara-part-list button {
   min-width: 0;
-  min-height: 42px;
-  padding: 9px;
-  border: 1px solid #43505e;
-  border-radius: 9px;
-  background: #202d39;
-  color: #edf4fb;
-  font-size: 11px;
-  font-weight: 850;
+  min-height: 39px;
+  padding: 9px 8px;
+  border: 1px solid #303b2c;
+  border-radius: 8px;
+  background: #1a2117;
+  color: #cbd8c3;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
   cursor: pointer;
-  overflow-wrap: anywhere;
-  transition: 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.bara-part-list button:hover {
+  border-color: #8fbd62;
 }
 
 .bara-part-list button.chosen {
   border-color: #b9ef77;
-  background: #2d412d;
-  color: #d4ffa0;
-  box-shadow: 0 0 8px rgba(185, 239, 119, 0.12);
+  background: rgba(185, 239, 119, 0.13);
+  color: #c8ff91;
 }
 
-.bara-part-list button:active {
-  transform: scale(0.97);
-}
-
-/* =========================================
-   NUMBER CONTROLS
-========================================= */
+/* ========================================
+   SLIDER CONTROLS
+======================================== */
 
 .bara-editor-controls {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 17px;
+  gap: 17px;
+  width: 100%;
+  margin-top: 8px;
+  box-sizing: border-box;
 }
 
 .bara-editor-controls label {
   display: grid;
-  grid-template-columns: 75px minmax(0, 1fr);
+  grid-template-columns: 65px minmax(0, 1fr) 88px;
   align-items: center;
   gap: 9px;
-  color: #c4d0da;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-}
-
-/* Number input */
-
-.bara-editor-controls input[type="number"] {
   width: 100%;
   min-width: 0;
-  height: 43px;
-  padding: 8px 10px;
-  border: 1px solid #43505e;
-  border-radius: 9px;
-  outline: none;
-  background: #0b131c;
-  color: #b9ef77;
-  font-size: 14px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
   box-sizing: border-box;
-  appearance: textfield;
-  -moz-appearance: textfield;
 }
 
-.bara-editor-controls input[type="number"]::-webkit-inner-spin-button,
-.bara-editor-controls input[type="number"]::-webkit-outer-spin-button {
-  opacity: 1;
-  margin: 0;
-}
-
-.bara-editor-controls input[type="number"]:focus {
-  border-color: #b9ef77;
-  box-shadow: 0 0 0 2px rgba(185, 239, 119, 0.15);
-}
-
-.bara-editor-controls input[type="number"]:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* =========================================
-   EDITOR ACTION BUTTONS
-========================================= */
-
-.bara-editor-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 17px;
-}
-
-.bara-editor-actions button {
-  min-width: 0;
-  min-height: 43px;
-  padding: 9px;
-  border: 1px solid #43505e;
-  border-radius: 9px;
-  background: #202d39;
-  color: #edf4fb;
+.bara-control-label {
+  color: #b9c7b0;
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.3px;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-  transition:
-    transform 0.15s ease,
-    filter 0.15s ease;
 }
 
-.bara-editor-actions button:active {
-  transform: scale(0.97);
+.bara-editor-controls input[type="range"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  accent-color: #b9ef77;
+  cursor: grab;
+  touch-action: pan-y;
 }
 
-.bara-editor-actions button:disabled {
-  opacity: 0.5;
+.bara-editor-controls input[type="range"]:active {
+  cursor: grabbing;
+}
+
+/* Chrome / Android track */
+
+.bara-editor-controls input[type="range"]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 20px;
+  background: #394633;
+}
+
+/* Chrome / Android thumb */
+
+.bara-editor-controls input[type="range"]::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -6.5px;
+  border: 2px solid #10150f;
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #b9ef77;
+  box-shadow: 0 0 0 2px rgba(185, 239, 119, 0.2);
+}
+
+/* Firefox track */
+
+.bara-editor-controls input[type="range"]::-moz-range-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 20px;
+  background: #394633;
+}
+
+/* Firefox thumb */
+
+.bara-editor-controls input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #10150f;
+  border-radius: 50%;
+  background: #b9ef77;
+  box-shadow: 0 0 0 2px rgba(185, 239, 119, 0.2);
+}
+
+.bara-editor-controls input[type="range"]:disabled {
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
-/* Save button */
-
-.bara-editor-actions .bara-save-now {
-  grid-column: 1 / -1;
-  min-height: 51px;
-  border: 1px solid #b9ef77;
-  border-radius: 10px;
-  background: #b9ef77;
-  color: #172018;
-  font-size: 13px;
-  font-weight: 950;
-  letter-spacing: 0.5px;
-  box-shadow: 0 4px 12px rgba(185, 239, 119, 0.15);
-}
-
-.bara-editor-actions .bara-save-now:active {
-  filter: brightness(0.9);
-}
-
-/* Reset button */
-
-.bara-editor-actions .bara-reset {
-  background: #713c42;
-  border-color: #a65c64;
-  color: #ffffff;
-}
-
-/* =========================================
-   EDITOR TOGGLE (IF USED ELSEWHERE)
-========================================= */
-
-.bara-editor-toggle {
-  width: 100%;
-  min-height: 43px;
-  padding: 10px;
-  border: 1px solid #b9ef77;
-  border-radius: 10px;
-  background: #1c2a22;
-  color: #c6f58b;
-  font-size: 12px;
-  font-weight: 950;
-  letter-spacing: 1px;
-  cursor: pointer;
-}
-
-/* =========================================
-   LOADING
-========================================= */
-
-.bara-loading {
+.bara-control-value {
+  min-width: 0;
   color: #b9ef77;
-  font-size: 11px;
-  font-weight: 800;
-  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
-/* =========================================
+/* ========================================
+   ACTION BUTTONS
+======================================== */
+
+.bara-editor-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 21px;
+}
+
+.bara-editor-actions button {
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 1px solid #3a4932;
+  border-radius: 8px;
+  background: #202a1c;
+  color: #dcebd3;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    background 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.bara-editor-actions button:active {
+  transform: scale(0.98);
+}
+
+.bara-editor-actions button:hover {
+  border-color: #b9ef77;
+  background: #293824;
+}
+
+.bara-editor-actions button.bara-reset {
+  border-color: rgba(255, 100, 100, 0.35);
+  background: rgba(130, 35, 35, 0.18);
+  color: #ff9d9d;
+}
+
+.bara-editor-actions button.bara-reset:hover {
+  border-color: #ff7777;
+  background: rgba(130, 35, 35, 0.3);
+}
+
+.bara-editor-actions button.bara-save-now {
+  min-height: 45px;
+  border-color: #b9ef77;
+  background: #b9ef77;
+  color: #14200e;
+  font-size: 11px;
+  font-weight: 1000;
+}
+
+.bara-editor-actions button.bara-save-now:hover {
+  background: #caff91;
+}
+
+.bara-editor-actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* ========================================
    MOBILE
-========================================= */
+======================================== */
 
 @media (max-width: 480px) {
+  .bara-mascot-root {
+    gap: 15px;
+  }
+
   .bara-character {
-    width: 290px;
-    height: 320px;
+    width: min(100%, 320px);
   }
 
   .bara-editor-panel {
-    padding: 11px;
+    padding: 13px;
+    border-radius: 12px;
   }
 
   .bara-editor-heading strong {
-    font-size: 14px;
-  }
-
-  .bara-editor-controls label {
-    grid-template-columns: 68px minmax(0, 1fr);
-    gap: 7px;
-  }
-
-  .bara-editor-controls input[type="number"] {
-    height: 44px;
-    font-size: 14px;
-  }
-
-  .bara-editor-actions button {
-    min-height: 45px;
-    font-size: 10px;
-  }
-
-  .bara-editor-actions .bara-save-now {
-    min-height: 50px;
-    font-size: 12px;
-  }
-}
-
-/* =========================================
-   SMALL MOBILE
-========================================= */
-
-@media (max-width: 350px) {
-  .bara-character {
-    width: 250px;
-    height: 285px;
-  }
-
-  .bara-editor-panel {
-    padding: 9px;
+    font-size: 13px;
   }
 
   .bara-part-list {
-    gap: 6px;
+    gap: 7px;
   }
 
   .bara-part-list button {
-    padding: 7px 5px;
+    min-height: 37px;
     font-size: 9px;
+  }
+
+  .bara-editor-controls {
+    gap: 15px;
   }
 
   .bara-editor-controls label {
-    grid-template-columns: 58px minmax(0, 1fr);
+    grid-template-columns: 57px minmax(0, 1fr) 78px;
+    gap: 6px;
+  }
+
+  .bara-control-label {
     font-size: 9px;
   }
 
-  .bara-editor-actions {
-    gap: 6px;
+  .bara-control-value {
+    font-size: 9px;
+  }
+}
+
+/* ========================================
+   SMALL MOBILE
+======================================== */
+
+@media (max-width: 340px) {
+  .bara-editor-panel {
+    padding: 10px;
+  }
+
+  .bara-editor-controls label {
+    grid-template-columns: 49px minmax(0, 1fr) 70px;
+    gap: 5px;
+  }
+
+  .bara-control-label,
+  .bara-control-value {
+    font-size: 8px;
   }
 }
