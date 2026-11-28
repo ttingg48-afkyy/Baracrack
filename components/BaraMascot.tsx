@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { PointerEvent } from "react";
 import "./BaraMascot.css";
 
 type PartKey =
@@ -21,8 +22,9 @@ type Part = {
 };
 
 type Layout = Record<PartKey, Part>;
+type SliderField = "x" | "y" | "w" | "h";
 
-const MAX_VALUE = 1999992828;
+const MAX_VALUE = Number.MAX_SAFE_INTEGER;
 
 const DEFAULT_LAYOUT: Layout = {
   head: { x: 20, y: 10, w: 60, h: 40, locked: false },
@@ -33,7 +35,11 @@ const DEFAULT_LAYOUT: Layout = {
   "leg-right": { x: 48, y: 67, w: 25, h: 25, locked: false },
 };
 
-const PARTS: { id: PartKey; label: string; src: string }[] = [
+const PARTS: {
+  id: PartKey;
+  label: string;
+  src: string;
+}[] = [
   { id: "head", label: "KEPALA", src: "/mascot/kepala.png" },
   { id: "body", label: "BADAN", src: "/mascot/badan.png" },
   { id: "arm-left", label: "TANGAN KIRI", src: "/mascot/tangankiri.png" },
@@ -41,6 +47,18 @@ const PARTS: { id: PartKey; label: string; src: string }[] = [
   { id: "leg-left", label: "KAKI KIRI", src: "/mascot/kakikiri.png" },
   { id: "leg-right", label: "KAKI KANAN", src: "/mascot/kakikanan.png" },
 ];
+
+const SLIDER_FIELDS: {
+  label: string;
+  field: SliderField;
+}[] = [
+  { label: "POSISI X", field: "x" },
+  { label: "POSISI Y", field: "y" },
+  { label: "LEBAR", field: "w" },
+  { label: "TINGGI", field: "h" },
+];
+
+const CENTER = 50;
 
 export default function BaraMascot({
   editorMode = false,
@@ -52,6 +70,23 @@ export default function BaraMascot({
   const [selected, setSelected] = useState<PartKey>("body");
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("MEMUAT KARAKTER");
+
+  // Slider virtual: setiap langkah mengubah nilai asli sebesar 1.
+  const [sliderPositions, setSliderPositions] = useState<
+    Record<SliderField, number>
+  >({
+    x: CENTER,
+    y: CENTER,
+    w: CENTER,
+    h: CENTER,
+  });
+
+  const sliderPrevious = useRef<Record<SliderField, number>>({
+    x: CENTER,
+    y: CENTER,
+    w: CENTER,
+    h: CENTER,
+  });
 
   const dragRef = useRef<{
     id: PartKey;
@@ -85,10 +120,14 @@ export default function BaraMascot({
         setLayout(data.layout || DEFAULT_LAYOUT);
         setCanEdit(Boolean(data.canEdit));
         setStatus("KARAKTER SIAP");
-      } catch (error: any) {
-        if (active) {
-          setStatus(error.message || "Gagal memuat karakter.");
-        }
+      } catch (error: unknown) {
+        if (!active) return;
+
+        setStatus(
+          error instanceof Error
+            ? error.message
+            : "Gagal memuat karakter."
+        );
       }
     }
 
@@ -102,12 +141,33 @@ export default function BaraMascot({
   function updatePart(id: PartKey, patch: Partial<Part>) {
     setLayout((old) => ({
       ...old,
-      [id]: { ...old[id], ...patch },
+      [id]: {
+        ...old[id],
+        ...patch,
+      },
     }));
   }
 
+  function selectPart(id: PartKey) {
+    setSelected(id);
+
+    sliderPrevious.current = {
+      x: CENTER,
+      y: CENTER,
+      w: CENTER,
+      h: CENTER,
+    };
+
+    setSliderPositions({
+      x: CENTER,
+      y: CENTER,
+      w: CENTER,
+      h: CENTER,
+    });
+  }
+
   function startDrag(
-    event: React.PointerEvent<HTMLImageElement>,
+    event: PointerEvent<HTMLImageElement>,
     id: PartKey
   ) {
     if (!editorMode || !canEdit || layout[id].locked) return;
@@ -120,7 +180,7 @@ export default function BaraMascot({
 
     const rect = stage.getBoundingClientRect();
 
-    setSelected(id);
+    selectPart(id);
 
     dragRef.current = {
       id,
@@ -140,15 +200,18 @@ export default function BaraMascot({
     }
   }
 
-  function moveDrag(event: React.PointerEvent<HTMLImageElement>) {
+  function moveDrag(event: PointerEvent<HTMLImageElement>) {
     const drag = dragRef.current;
 
     if (!drag || drag.pointerId !== event.pointerId) return;
 
     event.preventDefault();
 
-    const dx = ((event.clientX - drag.pointerX) / drag.width) * 100;
-    const dy = ((event.clientY - drag.pointerY) / drag.height) * 100;
+    const dx =
+      ((event.clientX - drag.pointerX) / drag.width) * 100;
+
+    const dy =
+      ((event.clientY - drag.pointerY) / drag.height) * 100;
 
     updatePart(drag.id, {
       x: Math.max(0, Math.min(MAX_VALUE, drag.startX + dx)),
@@ -156,23 +219,50 @@ export default function BaraMascot({
     });
   }
 
-  function endDrag(event: React.PointerEvent<HTMLImageElement>) {
+  function endDrag(event: PointerEvent<HTMLImageElement>) {
     if (dragRef.current?.pointerId === event.pointerId) {
       dragRef.current = null;
     }
   }
 
-  function changeSlider(
-    field: "x" | "y" | "w" | "h",
-    value: string
-  ) {
-    const number = Number(value);
+  function changeSlider(field: SliderField, rawValue: string) {
+    const nextPosition = Number(rawValue);
+    const previousPosition = sliderPrevious.current[field];
+    const difference = nextPosition - previousPosition;
 
-    if (!Number.isFinite(number)) return;
+    if (!Number.isFinite(difference) || difference === 0) return;
 
-    updatePart(selected, {
-      [field]: Math.max(0, Math.min(MAX_VALUE, number)),
+    sliderPrevious.current[field] = nextPosition;
+
+    setSliderPositions((old) => ({
+      ...old,
+      [field]: nextPosition,
+    }));
+
+    setLayout((old) => {
+      const current = old[selected];
+      const nextValue = Math.max(
+        0,
+        Math.min(MAX_VALUE, current[field] + difference)
+      );
+
+      return {
+        ...old,
+        [selected]: {
+          ...current,
+          [field]: nextValue,
+        },
+      };
     });
+  }
+
+  function resetSlider(field: SliderField) {
+    sliderPrevious.current[field] = CENTER;
+
+    setSliderPositions((old) => ({
+      ...old,
+      [field]: CENTER,
+    }));
   }
 
   function togglePair(left: PartKey, right: PartKey) {
@@ -210,8 +300,12 @@ export default function BaraMascot({
       }
 
       setStatus("BERHASIL DISIMPAN ✓");
-    } catch (error: any) {
-      setStatus(error.message || "GAGAL MENYIMPAN");
+    } catch (error: unknown) {
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : "GAGAL MENYIMPAN"
+      );
     } finally {
       setSaving(false);
     }
@@ -221,7 +315,6 @@ export default function BaraMascot({
 
   return (
     <div className="bara-mascot-root">
-      {/* CHARACTER PREVIEW */}
       <div
         className={`bara-character ${
           editorMode && canEdit ? "is-editing" : ""
@@ -244,15 +337,17 @@ export default function BaraMascot({
               onPointerCancel={endDrag}
               onClick={() => {
                 if (editorMode && canEdit) {
-                  setSelected(part.id);
+                  selectPart(part.id);
                 }
               }}
               className={[
                 "bara-part",
-                editorMode && canEdit && selected === part.id
+                editorMode && selected === part.id
                   ? "bara-selected"
                   : "",
-                editorMode && p.locked ? "bara-locked" : "",
+                editorMode && p.locked
+                  ? "bara-locked"
+                  : "",
               ].join(" ")}
               style={{
                 left: `${p.x}%`,
@@ -278,7 +373,6 @@ export default function BaraMascot({
         })}
       </div>
 
-      {/* ADMIN EDITOR - ONLY IN JSON PANEL */}
       {editorMode && (
         <div className="bara-admin-editor">
           {!canEdit ? (
@@ -293,25 +387,23 @@ export default function BaraMascot({
             <div className="bara-editor-panel">
               <div className="bara-editor-heading">
                 <strong>✦ EDITOR KARAKTER</strong>
-                <small>
-                  {saving ? "MENYIMPAN..." : status}
-                </small>
+                <small>{saving ? "MENYIMPAN..." : status}</small>
               </div>
 
               <p className="bara-editor-help">
-                Ketuk bagian untuk memilih. Geser langsung dengan jari
-                untuk memindahkan. Slider mengatur posisi dan ukuran.
+                Ketuk bagian untuk memilih. Geser karakter dengan jari.
+                Slider mengubah nilai satu angka setiap langkah.
               </p>
 
-              {/* SELECT PART */}
               <div className="bara-part-list">
                 {PARTS.map((part) => (
                   <button
                     key={part.id}
+                    type="button"
                     className={
                       selected === part.id ? "chosen" : ""
                     }
-                    onClick={() => setSelected(part.id)}
+                    onClick={() => selectPart(part.id)}
                   >
                     {part.label}
                     {layout[part.id].locked ? " 🔒" : ""}
@@ -319,16 +411,8 @@ export default function BaraMascot({
                 ))}
               </div>
 
-              {/* SLIDERS */}
               <div className="bara-editor-controls">
-                {(
-                  [
-                    ["POSISI X", "x"],
-                    ["POSISI Y", "y"],
-                    ["LEBAR", "w"],
-                    ["TINGGI", "h"],
-                  ] as const
-                ).map(([label, field]) => (
+                {SLIDER_FIELDS.map(({ label, field }) => (
                   <label key={field}>
                     <span className="bara-control-label">
                       {label}
@@ -337,13 +421,17 @@ export default function BaraMascot({
                     <input
                       type="range"
                       min="0"
-                      max={MAX_VALUE}
+                      max="100"
                       step="1"
-                      value={current[field]}
+                      value={sliderPositions[field]}
                       disabled={current.locked}
                       onChange={(event) =>
                         changeSlider(field, event.target.value)
                       }
+                      onPointerUp={() => resetSlider(field)}
+                      onPointerCancel={() => resetSlider(field)}
+                      onBlur={() => resetSlider(field)}
+                      aria-label={label}
                     />
 
                     <span className="bara-control-value">
@@ -353,9 +441,9 @@ export default function BaraMascot({
                 ))}
               </div>
 
-              {/* ACTION BUTTONS */}
               <div className="bara-editor-actions">
                 <button
+                  type="button"
                   onClick={() =>
                     updatePart(selected, {
                       locked: !current.locked,
@@ -368,6 +456,7 @@ export default function BaraMascot({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() =>
                     togglePair("arm-left", "arm-right")
                   }
@@ -379,6 +468,7 @@ export default function BaraMascot({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() =>
                     togglePair("leg-left", "leg-right")
                   }
@@ -390,6 +480,7 @@ export default function BaraMascot({
                 </button>
 
                 <button
+                  type="button"
                   className="bara-reset"
                   onClick={() => {
                     if (confirm("Reset semua posisi karakter?")) {
@@ -402,6 +493,7 @@ export default function BaraMascot({
                 </button>
 
                 <button
+                  type="button"
                   className="bara-save-now"
                   disabled={saving}
                   onClick={() => void saveNow()}
@@ -417,5 +509,5 @@ export default function BaraMascot({
       )}
     </div>
   );
-                      }
-      
+                }
+                  
