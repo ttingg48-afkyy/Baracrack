@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 import "./BaraMascot.css";
 
 type PartKey =
@@ -18,21 +18,24 @@ type Part = {
   y: number;
   w: number;
   h: number;
+  r: number;
   locked: boolean;
 };
 
 type Layout = Record<PartKey, Part>;
-type SliderField = "x" | "y" | "w" | "h";
+type SliderField = "x" | "y" | "w" | "h" | "r";
 
 const MAX_VALUE = Number.MAX_SAFE_INTEGER;
+const MIN_SIZE = 0.1;
+const CENTER = 50;
 
 const DEFAULT_LAYOUT: Layout = {
-  head: { x: 20, y: 10, w: 60, h: 40, locked: false },
-  body: { x: 23, y: 35, w: 54, h: 45, locked: false },
-  "arm-left": { x: 0, y: 53, w: 32, h: 34, locked: false },
-  "arm-right": { x: 68, y: 47, w: 32, h: 34, locked: false },
-  "leg-left": { x: 27, y: 67, w: 25, h: 25, locked: false },
-  "leg-right": { x: 48, y: 67, w: 25, h: 25, locked: false },
+  head: { x: 20, y: 10, w: 60, h: 40, r: 0, locked: false },
+  body: { x: 23, y: 35, w: 54, h: 45, r: 0, locked: false },
+  "arm-left": { x: 0, y: 53, w: 32, h: 34, r: 0, locked: false },
+  "arm-right": { x: 68, y: 47, w: 32, h: 34, r: 0, locked: false },
+  "leg-left": { x: 27, y: 67, w: 25, h: 25, r: 0, locked: false },
+  "leg-right": { x: 48, y: 67, w: 25, h: 25, r: 0, locked: false },
 };
 
 const PARTS: {
@@ -48,7 +51,7 @@ const PARTS: {
   { id: "leg-right", label: "KAKI KANAN", src: "/mascot/kakikanan.png" },
 ];
 
-const SLIDER_FIELDS: {
+const SLIDERS: {
   label: string;
   field: SliderField;
 }[] = [
@@ -56,9 +59,35 @@ const SLIDER_FIELDS: {
   { label: "POSISI Y", field: "y" },
   { label: "LEBAR", field: "w" },
   { label: "TINGGI", field: "h" },
+  { label: "ROTASI", field: "r" },
 ];
 
-const CENTER = 50;
+function safeNumber(value: unknown, fallback: number) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function normalizeLayout(data: any): Layout {
+  const result = { ...DEFAULT_LAYOUT };
+
+  if (!data || typeof data !== "object") return result;
+
+  for (const part of PARTS) {
+    const saved = data[part.id];
+    if (!saved || typeof saved !== "object") continue;
+
+    result[part.id] = {
+      x: safeNumber(saved.x, result[part.id].x),
+      y: safeNumber(saved.y, result[part.id].y),
+      w: Math.max(MIN_SIZE, safeNumber(saved.w, result[part.id].w)),
+      h: Math.max(MIN_SIZE, safeNumber(saved.h, result[part.id].h)),
+      r: safeNumber(saved.r, 0),
+      locked: Boolean(saved.locked),
+    };
+  }
+
+  return result;
+}
 
 export default function BaraMascot({
   editorMode = false,
@@ -71,7 +100,7 @@ export default function BaraMascot({
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("MEMUAT KARAKTER");
 
-  // Slider virtual: setiap langkah mengubah nilai asli sebesar 1.
+  // Slider virtual. Setiap satu langkah mengubah nilai asli sebesar 1.
   const [sliderPositions, setSliderPositions] = useState<
     Record<SliderField, number>
   >({
@@ -79,6 +108,7 @@ export default function BaraMascot({
     y: CENTER,
     w: CENTER,
     h: CENTER,
+    r: CENTER,
   });
 
   const sliderPrevious = useRef<Record<SliderField, number>>({
@@ -86,6 +116,7 @@ export default function BaraMascot({
     y: CENTER,
     w: CENTER,
     h: CENTER,
+    r: CENTER,
   });
 
   const dragRef = useRef<{
@@ -117,16 +148,14 @@ export default function BaraMascot({
 
         if (!active) return;
 
-        setLayout(data.layout || DEFAULT_LAYOUT);
+        setLayout(normalizeLayout(data.layout));
         setCanEdit(Boolean(data.canEdit));
         setStatus("KARAKTER SIAP");
       } catch (error: unknown) {
         if (!active) return;
 
         setStatus(
-          error instanceof Error
-            ? error.message
-            : "Gagal memuat karakter."
+          error instanceof Error ? error.message : "Gagal memuat karakter."
         );
       }
     }
@@ -148,14 +177,13 @@ export default function BaraMascot({
     }));
   }
 
-  function selectPart(id: PartKey) {
-    setSelected(id);
-
+  function resetSliderPositions() {
     sliderPrevious.current = {
       x: CENTER,
       y: CENTER,
       w: CENTER,
       h: CENTER,
+      r: CENTER,
     };
 
     setSliderPositions({
@@ -163,7 +191,13 @@ export default function BaraMascot({
       y: CENTER,
       w: CENTER,
       h: CENTER,
+      r: CENTER,
     });
+  }
+
+  function selectPart(id: PartKey) {
+    setSelected(id);
+    resetSliderPositions();
   }
 
   function startDrag(
@@ -189,8 +223,8 @@ export default function BaraMascot({
       startY: layout[id].y,
       pointerX: event.clientX,
       pointerY: event.clientY,
-      width: rect.width,
-      height: rect.height,
+      width: rect.width || 1,
+      height: rect.height || 1,
     };
 
     try {
@@ -213,9 +247,10 @@ export default function BaraMascot({
     const dy =
       ((event.clientY - drag.pointerY) / drag.height) * 100;
 
+    // Tidak ada batas bawah atau batas atas untuk posisi.
     updatePart(drag.id, {
-      x: Math.max(0, Math.min(MAX_VALUE, drag.startX + dx)),
-      y: Math.max(0, Math.min(MAX_VALUE, drag.startY + dy)),
+      x: drag.startX + dx,
+      y: drag.startY + dy,
     });
   }
 
@@ -241,10 +276,11 @@ export default function BaraMascot({
 
     setLayout((old) => {
       const current = old[selected];
-      const nextValue = Math.max(
-        0,
-        Math.min(MAX_VALUE, current[field] + difference)
-      );
+      let nextValue = current[field] + difference;
+
+      if (field === "w" || field === "h") {
+        nextValue = Math.max(MIN_SIZE, Math.min(MAX_VALUE, nextValue));
+      }
 
       return {
         ...old,
@@ -256,7 +292,7 @@ export default function BaraMascot({
     });
   }
 
-  function resetSlider(field: SliderField) {
+  function resetOneSlider(field: SliderField) {
     sliderPrevious.current[field] = CENTER;
 
     setSliderPositions((old) => ({
@@ -302,9 +338,7 @@ export default function BaraMascot({
       setStatus("BERHASIL DISIMPAN ✓");
     } catch (error: unknown) {
       setStatus(
-        error instanceof Error
-          ? error.message
-          : "GAGAL MENYIMPAN"
+        error instanceof Error ? error.message : "GAGAL MENYIMPAN"
       );
     } finally {
       setSaving(false);
@@ -317,11 +351,32 @@ export default function BaraMascot({
     <div className="bara-mascot-root">
       <div
         className={`bara-character ${
-          editorMode && canEdit ? "is-editing" : ""
+          editorMode && canEdit ? "is-editing" : "is-animated"
         }`}
       >
         {PARTS.map((part) => {
           const p = layout[part.id];
+
+          const partStyle = {
+            left: `${p.x}%`,
+            top: `${p.y}%`,
+            width: `${p.w}%`,
+            height: `${p.h}%`,
+            zIndex:
+              part.id === "head"
+                ? 6
+                : part.id === "body"
+                ? 5
+                : part.id.startsWith("arm")
+                ? 4
+                : 3,
+            pointerEvents:
+              editorMode && canEdit ? "auto" : "none",
+            touchAction:
+              editorMode && canEdit ? "none" : "auto",
+            cursor: p.locked ? "not-allowed" : "grab",
+            "--bara-rotation": `${p.r}deg`,
+          } as CSSProperties;
 
           return (
             <img
@@ -329,45 +384,20 @@ export default function BaraMascot({
               src={part.src}
               alt={part.label}
               draggable={false}
-              onPointerDown={(event) =>
-                startDrag(event, part.id)
-              }
+              onPointerDown={(event) => startDrag(event, part.id)}
               onPointerMove={moveDrag}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
               onClick={() => {
-                if (editorMode && canEdit) {
-                  selectPart(part.id);
-                }
+                if (editorMode && canEdit) selectPart(part.id);
               }}
               className={[
                 "bara-part",
-                editorMode && selected === part.id
-                  ? "bara-selected"
-                  : "",
-                editorMode && p.locked
-                  ? "bara-locked"
-                  : "",
+                `bara-${part.id.replace("-", "-")}`,
+                editorMode && selected === part.id ? "bara-selected" : "",
+                editorMode && p.locked ? "bara-locked" : "",
               ].join(" ")}
-              style={{
-                left: `${p.x}%`,
-                top: `${p.y}%`,
-                width: `${p.w}%`,
-                height: `${p.h}%`,
-                zIndex:
-                  part.id === "head"
-                    ? 6
-                    : part.id === "body"
-                    ? 5
-                    : part.id.startsWith("arm")
-                    ? 4
-                    : 3,
-                pointerEvents:
-                  editorMode && canEdit ? "auto" : "none",
-                touchAction:
-                  editorMode && canEdit ? "none" : "auto",
-                cursor: p.locked ? "not-allowed" : "grab",
-              }}
+              style={partStyle}
             />
           );
         })}
@@ -391,8 +421,9 @@ export default function BaraMascot({
               </div>
 
               <p className="bara-editor-help">
-                Ketuk bagian untuk memilih. Geser karakter dengan jari.
+                Pilih bagian karakter. Geser untuk memindahkan.
                 Slider mengubah nilai satu angka setiap langkah.
+                Rotasi bisa positif maupun negatif.
               </p>
 
               <div className="bara-part-list">
@@ -400,9 +431,7 @@ export default function BaraMascot({
                   <button
                     key={part.id}
                     type="button"
-                    className={
-                      selected === part.id ? "chosen" : ""
-                    }
+                    className={selected === part.id ? "chosen" : ""}
                     onClick={() => selectPart(part.id)}
                   >
                     {part.label}
@@ -412,11 +441,9 @@ export default function BaraMascot({
               </div>
 
               <div className="bara-editor-controls">
-                {SLIDER_FIELDS.map(({ label, field }) => (
+                {SLIDERS.map(({ label, field }) => (
                   <label key={field}>
-                    <span className="bara-control-label">
-                      {label}
-                    </span>
+                    <span className="bara-control-label">{label}</span>
 
                     <input
                       type="range"
@@ -428,14 +455,15 @@ export default function BaraMascot({
                       onChange={(event) =>
                         changeSlider(field, event.target.value)
                       }
-                      onPointerUp={() => resetSlider(field)}
-                      onPointerCancel={() => resetSlider(field)}
-                      onBlur={() => resetSlider(field)}
+                      onPointerUp={() => resetOneSlider(field)}
+                      onPointerCancel={() => resetOneSlider(field)}
+                      onBlur={() => resetOneSlider(field)}
                       aria-label={label}
                     />
 
                     <span className="bara-control-value">
                       {Math.round(current[field]).toLocaleString("en-US")}
+                      {field === "r" ? "°" : ""}
                     </span>
                   </label>
                 ))}
@@ -450,31 +478,23 @@ export default function BaraMascot({
                     })
                   }
                 >
-                  {current.locked
-                    ? "BUKA KUNCI BAGIAN"
-                    : "KUNCI BAGIAN"}
+                  {current.locked ? "BUKA KUNCI BAGIAN" : "KUNCI BAGIAN"}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() =>
-                    togglePair("arm-left", "arm-right")
-                  }
+                  onClick={() => togglePair("arm-left", "arm-right")}
                 >
-                  {layout["arm-left"].locked &&
-                  layout["arm-right"].locked
+                  {layout["arm-left"].locked && layout["arm-right"].locked
                     ? "BUKA KUNCI TANGAN"
                     : "KUNCI KEDUA TANGAN"}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() =>
-                    togglePair("leg-left", "leg-right")
-                  }
+                  onClick={() => togglePair("leg-left", "leg-right")}
                 >
-                  {layout["leg-left"].locked &&
-                  layout["leg-right"].locked
+                  {layout["leg-left"].locked && layout["leg-right"].locked
                     ? "BUKA KUNCI KAKI"
                     : "KUNCI KEDUA KAKI"}
                 </button>
@@ -485,6 +505,7 @@ export default function BaraMascot({
                   onClick={() => {
                     if (confirm("Reset semua posisi karakter?")) {
                       setLayout(DEFAULT_LAYOUT);
+                      resetSliderPositions();
                       setStatus("POSISI DI-RESET");
                     }
                   }}
@@ -498,9 +519,7 @@ export default function BaraMascot({
                   disabled={saving}
                   onClick={() => void saveNow()}
                 >
-                  {saving
-                    ? "MENYIMPAN..."
-                    : "SIMPAN PERUBAHAN ✓"}
+                  {saving ? "MENYIMPAN..." : "SIMPAN PERUBAHAN ✓"}
                 </button>
               </div>
             </div>
@@ -509,5 +528,5 @@ export default function BaraMascot({
       )}
     </div>
   );
-                }
-                  
+                   }
+    
