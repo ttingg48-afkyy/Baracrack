@@ -40,42 +40,55 @@ const PARTS: { id: PartKey; label: string; src: string }[] = [
   { id: "leg-right", label: "KAKI KANAN", src: "/mascot/kakikanan.png" },
 ];
 
-export default function BaraMascot() {
+export default function BaraMascot({
+  editorMode = false,
+}: {
+  editorMode?: boolean;
+}) {
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
   const [canEdit, setCanEdit] = useState(false);
   const [selected, setSelected] = useState<PartKey>("body");
   const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState("MEMUAT...");
-  const stageRef = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState("MEMUAT KARAKTER");
 
   const dragRef = useRef<{
     id: PartKey;
-    pointerX: number;
-    pointerY: number;
+    pointerId: number;
     startX: number;
     startY: number;
+    pointerX: number;
+    pointerY: number;
+    width: number;
+    height: number;
   } | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    fetch("/api/mascot-layout", {
-      credentials: "same-origin",
-      cache: "no-store",
-    })
-      .then(async (response) => {
+    async function load() {
+      try {
+        const response = await fetch("/api/mascot-layout", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Gagal memuat.");
+
+        if (!response.ok) {
+          throw new Error(data.error || "Gagal memuat karakter.");
+        }
 
         if (!active) return;
 
         setLayout(data.layout || DEFAULT_LAYOUT);
         setCanEdit(Boolean(data.canEdit));
         setStatus("KARAKTER SIAP");
-      })
-      .catch((error) => {
+      } catch (error: any) {
         if (active) setStatus(error.message || "Gagal memuat.");
-      });
+      }
+    }
+
+    void load();
 
     return () => {
       active = false;
@@ -89,40 +102,53 @@ export default function BaraMascot() {
     }));
   }
 
-  function startDrag(event: React.PointerEvent, id: PartKey) {
-    if (!canEdit || layout[id].locked) return;
+  function startDrag(event: React.PointerEvent<HTMLImageElement>, id: PartKey) {
+    if (!editorMode || !canEdit || layout[id].locked) return;
 
     event.preventDefault();
     event.stopPropagation();
-    setSelected(id);
 
-    const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    const stage = event.currentTarget.parentElement;
+    if (!stage) return;
+
+    const rect = stage.getBoundingClientRect();
+
+    setSelected(id);
 
     dragRef.current = {
       id,
-      pointerX: event.clientX,
-      pointerY: event.clientY,
+      pointerId: event.pointerId,
       startX: layout[id].x,
       startY: layout[id].y,
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      width: rect.width,
+      height: rect.height,
     };
 
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function moveDrag(event: React.PointerEvent) {
+  function moveDrag(event: React.PointerEvent<HTMLImageElement>) {
     const drag = dragRef.current;
-    const rect = stageRef.current?.getBoundingClientRect();
 
-    if (!drag || !rect) return;
+    if (!drag || drag.pointerId !== event.pointerId) return;
 
-    const dx = ((event.clientX - drag.pointerX) / rect.width) * 100;
-    const dy = ((event.clientY - drag.pointerY) / rect.height) * 100;
+    event.preventDefault();
+
+    const dx = ((event.clientX - drag.pointerX) / drag.width) * 100;
+    const dy = ((event.clientY - drag.pointerY) / drag.height) * 100;
 
     updatePart(drag.id, {
       x: Math.max(-50, Math.min(150, drag.startX + dx)),
       y: Math.max(-50, Math.min(150, drag.startY + dy)),
     });
+  }
+
+  function endDrag(event: React.PointerEvent<HTMLImageElement>) {
+    if (dragRef.current?.pointerId === event.pointerId) {
+      dragRef.current = null;
+    }
   }
 
   function togglePair(left: PartKey, right: PartKey) {
@@ -170,15 +196,7 @@ export default function BaraMascot() {
   return (
     <div className="bara-mascot-root">
       <div
-        ref={stageRef}
-        className="bara-character is-editing"
-        onPointerMove={moveDrag}
-        onPointerUp={() => {
-          dragRef.current = null;
-        }}
-        onPointerCancel={() => {
-          dragRef.current = null;
-        }}
+        className={`bara-character ${editorMode && canEdit ? "is-editing" : ""}`}
       >
         {PARTS.map((part) => {
           const p = layout[part.id];
@@ -190,22 +208,30 @@ export default function BaraMascot() {
               alt={part.label}
               draggable={false}
               onPointerDown={(event) => startDrag(event, part.id)}
-              onClick={() => setSelected(part.id)}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onClick={() => {
+                if (editorMode && canEdit) setSelected(part.id);
+              }}
               className={[
                 "bara-part",
-                selected === part.id ? "bara-selected" : "",
-                p.locked ? "bara-locked" : "",
+                editorMode && canEdit && selected === part.id
+                  ? "bara-selected"
+                  : "",
+                editorMode && p.locked ? "bara-locked" : "",
               ].join(" ")}
               style={{
                 left: `${p.x}%`,
                 top: `${p.y}%`,
                 width: `${p.w}%`,
                 height: `${p.h}%`,
-                zIndex: part.id === "head" ? 6 :
+                zIndex:
+                  part.id === "head" ? 6 :
                   part.id === "body" ? 5 :
                   part.id.startsWith("arm") ? 4 : 3,
-                pointerEvents: "auto",
-                touchAction: "none",
+                pointerEvents: editorMode && canEdit ? "auto" : "none",
+                touchAction: editorMode && canEdit ? "none" : "auto",
                 cursor: p.locked ? "not-allowed" : "grab",
               }}
             />
@@ -213,137 +239,155 @@ export default function BaraMascot() {
         })}
       </div>
 
-      {canEdit && (
+      {editorMode && (
         <div className="bara-admin-editor">
-          <div className="bara-editor-panel">
-            <div className="bara-editor-heading">
-              <strong>✦ EDITOR KARAKTER</strong>
+          {!canEdit ? (
+            <div className="bara-editor-panel">
+              <strong>AKSES EDITOR DITOLAK</strong>
+              <p className="bara-editor-help">
+                Buka JSON panel dan masukkan PIN admin terlebih dahulu.
+              </p>
               <small>{status}</small>
             </div>
+          ) : (
+            <div className="bara-editor-panel">
+              <div className="bara-editor-heading">
+                <strong>✦ EDITOR KARAKTER</strong>
+                <small>{saving ? "MENYIMPAN..." : status}</small>
+              </div>
 
-            <p className="bara-editor-help">
-              Ketuk bagian karakter untuk memilih. Geser langsung
-              untuk memindahkan bagian tersebut.
-            </p>
+              <p className="bara-editor-help">
+                Ketuk bagian untuk memilih. Geser bagian langsung dengan
+                jari untuk memindahkan. Gunakan slider untuk mengubah
+                posisi dan ukuran.
+              </p>
 
-            <div className="bara-part-list">
-              {PARTS.map((part) => (
+              <div className="bara-part-list">
+                {PARTS.map((part) => (
+                  <button
+                    key={part.id}
+                    className={selected === part.id ? "chosen" : ""}
+                    onClick={() => setSelected(part.id)}
+                  >
+                    {part.label}
+                    {layout[part.id].locked ? " 🔒" : ""}
+                  </button>
+                ))}
+              </div>
+
+              <div className="bara-editor-controls">
+                <label>
+                  POSISI X
+                  <input
+                    type="range"
+                    min="-20"
+                    max="120"
+                    value={current.x}
+                    disabled={current.locked}
+                    onChange={(e) =>
+                      updatePart(selected, { x: Number(e.target.value) })
+                    }
+                  />
+                  <span>{Math.round(current.x)}%</span>
+                </label>
+
+                <label>
+                  POSISI Y
+                  <input
+                    type="range"
+                    min="-20"
+                    max="120"
+                    value={current.y}
+                    disabled={current.locked}
+                    onChange={(e) =>
+                      updatePart(selected, { y: Number(e.target.value) })
+                    }
+                  />
+                  <span>{Math.round(current.y)}%</span>
+                </label>
+
+                <label>
+                  LEBAR
+                  <input
+                    type="range"
+                    min="5"
+                    max="120"
+                    value={current.w}
+                    disabled={current.locked}
+                    onChange={(e) =>
+                      updatePart(selected, { w: Number(e.target.value) })
+                    }
+                  />
+                  <span>{Math.round(current.w)}%</span>
+                </label>
+
+                <label>
+                  TINGGI
+                  <input
+                    type="range"
+                    min="5"
+                    max="120"
+                    value={current.h}
+                    disabled={current.locked}
+                    onChange={(e) =>
+                      updatePart(selected, { h: Number(e.target.value) })
+                    }
+                  />
+                  <span>{Math.round(current.h)}%</span>
+                </label>
+              </div>
+
+              <div className="bara-editor-actions">
                 <button
-                  key={part.id}
-                  className={selected === part.id ? "chosen" : ""}
-                  onClick={() => setSelected(part.id)}
+                  onClick={() =>
+                    updatePart(selected, { locked: !current.locked })
+                  }
                 >
-                  {part.label}
-                  {layout[part.id].locked ? " 🔒" : ""}
+                  {current.locked ? "BUKA KUNCI BAGIAN" : "KUNCI BAGIAN"}
                 </button>
-              ))}
+
+                <button
+                  onClick={() => togglePair("arm-left", "arm-right")}
+                >
+                  {layout["arm-left"].locked &&
+                  layout["arm-right"].locked
+                    ? "BUKA KUNCI TANGAN"
+                    : "KUNCI KEDUA TANGAN"}
+                </button>
+
+                <button
+                  onClick={() => togglePair("leg-left", "leg-right")}
+                >
+                  {layout["leg-left"].locked &&
+                  layout["leg-right"].locked
+                    ? "BUKA KUNCI KAKI"
+                    : "KUNCI KEDUA KAKI"}
+                </button>
+
+                <button
+                  className="bara-reset"
+                  onClick={() => {
+                    if (confirm("Reset semua posisi karakter?")) {
+                      setLayout(DEFAULT_LAYOUT);
+                    }
+                  }}
+                >
+                  RESET POSISI
+                </button>
+
+                <button
+                  className="bara-save-now"
+                  disabled={saving}
+                  onClick={() => void saveNow()}
+                >
+                  {saving ? "MENYIMPAN..." : "SIMPAN PERUBAHAN ✓"}
+                </button>
+              </div>
             </div>
-
-            <div className="bara-editor-controls">
-              <label>
-                POSISI X
-                <input
-                  type="range"
-                  min="-20"
-                  max="120"
-                  value={current.x}
-                  disabled={current.locked}
-                  onChange={(e) =>
-                    updatePart(selected, { x: Number(e.target.value) })
-                  }
-                />
-                <span>{Math.round(current.x)}%</span>
-              </label>
-
-              <label>
-                POSISI Y
-                <input
-                  type="range"
-                  min="-20"
-                  max="120"
-                  value={current.y}
-                  disabled={current.locked}
-                  onChange={(e) =>
-                    updatePart(selected, { y: Number(e.target.value) })
-                  }
-                />
-                <span>{Math.round(current.y)}%</span>
-              </label>
-
-              <label>
-                LEBAR
-                <input
-                  type="range"
-                  min="5"
-                  max="120"
-                  value={current.w}
-                  disabled={current.locked}
-                  onChange={(e) =>
-                    updatePart(selected, { w: Number(e.target.value) })
-                  }
-                />
-                <span>{Math.round(current.w)}%</span>
-              </label>
-
-              <label>
-                TINGGI
-                <input
-                  type="range"
-                  min="5"
-                  max="120"
-                  value={current.h}
-                  disabled={current.locked}
-                  onChange={(e) =>
-                    updatePart(selected, { h: Number(e.target.value) })
-                  }
-                />
-                <span>{Math.round(current.h)}%</span>
-              </label>
-            </div>
-
-            <div className="bara-editor-actions">
-              <button
-                onClick={() =>
-                  updatePart(selected, { locked: !current.locked })
-                }
-              >
-                {current.locked ? "BUKA KUNCI" : "KUNCI BAGIAN"}
-              </button>
-
-              <button
-                onClick={() => togglePair("arm-left", "arm-right")}
-              >
-                KUNCI / BUKA TANGAN
-              </button>
-
-              <button
-                onClick={() => togglePair("leg-left", "leg-right")}
-              >
-                KUNCI / BUKA KAKI
-              </button>
-
-              <button
-                className="bara-reset"
-                onClick={() => {
-                  if (confirm("Reset semua posisi karakter?")) {
-                    setLayout(DEFAULT_LAYOUT);
-                  }
-                }}
-              >
-                RESET
-              </button>
-
-              <button
-                className="bara-save-now"
-                disabled={saving}
-                onClick={() => void saveNow()}
-              >
-                {saving ? "MENYIMPAN..." : "SIMPAN & KUNCI ✓"}
-              </button>
-            </div>
-          </div>
+          )}
         </div>
       )}
     </div>
   );
-}
+                  }
+                  
