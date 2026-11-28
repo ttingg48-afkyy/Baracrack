@@ -14,13 +14,37 @@ const DEFAULT_LAYOUT = {
   "leg-right": { x: 48, y: 67, w: 25, h: 25, locked: false },
 };
 
+const KEYS = [
+  "head",
+  "body",
+  "arm-left",
+  "arm-right",
+  "leg-left",
+  "leg-right",
+] as const;
+
 function errorStatus(error: any) {
   if (error?.message === "UNAUTHORIZED") return 401;
+
   if (
     error?.message === "ACCOUNT_BANNED" ||
     error?.message === "ACCOUNT_JAILED"
-  ) return 403;
+  ) {
+    return 403;
+  }
+
   return 500;
+}
+
+async function authorize() {
+  const user = await requireUser();
+  await assertAccountAccess(user.email || "");
+
+  if (!(await hasPanelSession())) {
+    throw new Error("ADMIN_PANEL_LOCKED");
+  }
+
+  return user;
 }
 
 export async function GET() {
@@ -28,7 +52,8 @@ export async function GET() {
     const user = await requireUser();
     await assertAccountAccess(user.email || "");
 
-    const admin = await adminClient();
+    const admin = adminClient();
+
     const { data, error } = await admin
       .from("bara_mascot_layout")
       .select("layout")
@@ -51,27 +76,10 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
-    await assertAccountAccess(user.email || "");
-
-    if (!(await hasPanelSession())) {
-      return NextResponse.json(
-        { error: "Khusus admin. Buka panel dengan PIN terlebih dahulu." },
-        { status: 403 }
-      );
-    }
+    await authorize();
 
     const body = await req.json();
-    const layout = body.layout;
-
-    const keys = [
-      "head",
-      "body",
-      "arm-left",
-      "arm-right",
-      "leg-left",
-      "leg-right",
-    ];
+    const layout = body?.layout;
 
     if (!layout || typeof layout !== "object") {
       return NextResponse.json(
@@ -82,7 +90,7 @@ export async function POST(req: Request) {
 
     const clean: Record<string, any> = {};
 
-    for (const key of keys) {
+    for (const key of KEYS) {
       const part = layout[key];
 
       if (!part) {
@@ -92,15 +100,13 @@ export async function POST(req: Request) {
         );
       }
 
-      const values = ["x", "y", "w", "h"];
-
-      for (const value of values) {
+      for (const field of ["x", "y", "w", "h"]) {
         if (
-          typeof part[value] !== "number" ||
-          !Number.isFinite(part[value])
+          typeof part[field] !== "number" ||
+          !Number.isFinite(part[field])
         ) {
           return NextResponse.json(
-            { error: `Nilai ${key}.${value} tidak valid.` },
+            { error: `Nilai ${key}.${field} tidak valid.` },
             { status: 400 }
           );
         }
@@ -115,7 +121,7 @@ export async function POST(req: Request) {
       };
     }
 
-    const admin = await adminClient();
+    const admin = adminClient();
 
     const { error } = await admin
       .from("bara_mascot_layout")
@@ -132,15 +138,19 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       ok: true,
-      message: "Posisi karakter berhasil disimpan.",
+      message: "Karakter berhasil disimpan.",
     });
   } catch (error: any) {
     console.error("[BARA MASCOT SAVE]", error);
 
     return NextResponse.json(
       { error: error.message || "Gagal menyimpan layout." },
-      { status: errorStatus(error) }
+      {
+        status:
+          error.message === "ADMIN_PANEL_LOCKED"
+            ? 403
+            : errorStatus(error),
+      }
     );
   }
-      }
-       
+}
