@@ -313,7 +313,7 @@ export default function JsonPanel({ onClose }: { onClose: () => void }) {
               </button>
             </header>
 
-            <BaraMascot />
+            <BaraMascot editorMode />
           </section>
         </div>
       )}
