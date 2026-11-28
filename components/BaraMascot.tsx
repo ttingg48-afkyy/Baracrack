@@ -22,7 +22,7 @@ type Part = {
 
 type Layout = Record<PartKey, Part>;
 
-const MAX_VALUE = 9282828;
+const MAX_VALUE = 1999992828;
 
 const DEFAULT_LAYOUT: Layout = {
   head: { x: 20, y: 10, w: 60, h: 40, locked: false },
@@ -133,7 +133,11 @@ export default function BaraMascot({
       height: rect.height,
     };
 
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture tidak tersedia.
+    }
   }
 
   function moveDrag(event: React.PointerEvent<HTMLImageElement>) {
@@ -158,21 +162,16 @@ export default function BaraMascot({
     }
   }
 
-  function changeValue(
+  function changeSlider(
     field: "x" | "y" | "w" | "h",
-    rawValue: string
+    value: string
   ) {
-    if (rawValue === "") {
-      updatePart(selected, { [field]: 0 });
-      return;
-    }
+    const number = Number(value);
 
-    const value = Number(rawValue);
-
-    if (!Number.isFinite(value)) return;
+    if (!Number.isFinite(number)) return;
 
     updatePart(selected, {
-      [field]: Math.max(0, Math.min(MAX_VALUE, value)),
+      [field]: Math.max(0, Math.min(MAX_VALUE, number)),
     });
   }
 
@@ -222,6 +221,7 @@ export default function BaraMascot({
 
   return (
     <div className="bara-mascot-root">
+      {/* CHARACTER PREVIEW */}
       <div
         className={`bara-character ${
           editorMode && canEdit ? "is-editing" : ""
@@ -278,6 +278,7 @@ export default function BaraMascot({
         })}
       </div>
 
+      {/* ADMIN EDITOR - ONLY IN JSON PANEL */}
       {editorMode && (
         <div className="bara-admin-editor">
           {!canEdit ? (
@@ -298,10 +299,11 @@ export default function BaraMascot({
               </div>
 
               <p className="bara-editor-help">
-                Pilih bagian karakter. Geser dengan jari atau masukkan
-                angka secara langsung.
+                Ketuk bagian untuk memilih. Geser langsung dengan jari
+                untuk memindahkan. Slider mengatur posisi dan ukuran.
               </p>
 
+              {/* SELECT PART */}
               <div className="bara-part-list">
                 {PARTS.map((part) => (
                   <button
@@ -317,6 +319,7 @@ export default function BaraMascot({
                 ))}
               </div>
 
+              {/* SLIDERS */}
               <div className="bara-editor-controls">
                 {(
                   [
@@ -327,22 +330,30 @@ export default function BaraMascot({
                   ] as const
                 ).map(([label, field]) => (
                   <label key={field}>
-                    {label}
+                    <span className="bara-control-label">
+                      {label}
+                    </span>
+
                     <input
-                      type="number"
+                      type="range"
                       min="0"
                       max={MAX_VALUE}
                       step="1"
                       value={current[field]}
                       disabled={current.locked}
                       onChange={(event) =>
-                        changeValue(field, event.target.value)
+                        changeSlider(field, event.target.value)
                       }
                     />
+
+                    <span className="bara-control-value">
+                      {Math.round(current[field]).toLocaleString("en-US")}
+                    </span>
                   </label>
                 ))}
               </div>
 
+              {/* ACTION BUTTONS */}
               <div className="bara-editor-actions">
                 <button
                   onClick={() =>
@@ -383,6 +394,7 @@ export default function BaraMascot({
                   onClick={() => {
                     if (confirm("Reset semua posisi karakter?")) {
                       setLayout(DEFAULT_LAYOUT);
+                      setStatus("POSISI DI-RESET");
                     }
                   }}
                 >
@@ -405,5 +417,5 @@ export default function BaraMascot({
       )}
     </div>
   );
-    }
-        
+                      }
+      
