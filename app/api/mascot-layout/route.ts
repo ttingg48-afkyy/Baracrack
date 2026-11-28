@@ -1,9 +1,14 @@
 
 import { NextResponse } from "next/server";
 import { requireUser, adminClient } from "@/lib/supabase";
-import { assertAccountAccess, hasPanelSession } from "@/lib/control";
+import {
+  assertAccountAccess,
+  hasPanelSession,
+} from "@/lib/control";
 
 export const runtime = "nodejs";
+
+const MAX_VALUE = 9282828;
 
 const DEFAULT_LAYOUT = {
   head: { x: 20, y: 10, w: 60, h: 40, locked: false },
@@ -33,11 +38,14 @@ function errorStatus(error: any) {
     return 403;
   }
 
+  if (error?.message === "ADMIN_PANEL_LOCKED") return 403;
+
   return 500;
 }
 
 async function authorize() {
   const user = await requireUser();
+
   await assertAccountAccess(user.email || "");
 
   if (!(await hasPanelSession())) {
@@ -50,6 +58,7 @@ async function authorize() {
 export async function GET() {
   try {
     const user = await requireUser();
+
     await assertAccountAccess(user.email || "");
 
     const admin = adminClient();
@@ -67,9 +76,15 @@ export async function GET() {
       canEdit: await hasPanelSession(),
     });
   } catch (error: any) {
+    console.error("[BARA MASCOT GET]", error);
+
     return NextResponse.json(
-      { error: error.message || "Gagal mengambil layout." },
-      { status: errorStatus(error) }
+      {
+        error: error.message || "Gagal mengambil layout.",
+      },
+      {
+        status: errorStatus(error),
+      }
     );
   }
 }
@@ -93,30 +108,36 @@ export async function POST(req: Request) {
     for (const key of KEYS) {
       const part = layout[key];
 
-      if (!part) {
+      if (!part || typeof part !== "object") {
         return NextResponse.json(
           { error: `Bagian ${key} tidak ditemukan.` },
           { status: 400 }
         );
       }
 
-      for (const field of ["x", "y", "w", "h"]) {
+      for (const field of ["x", "y", "w", "h"] as const) {
+        const value = part[field];
+
         if (
-          typeof part[field] !== "number" ||
-          !Number.isFinite(part[field])
+          typeof value !== "number" ||
+          !Number.isFinite(value) ||
+          value < 0 ||
+          value > MAX_VALUE
         ) {
           return NextResponse.json(
-            { error: `Nilai ${key}.${field} tidak valid.` },
+            {
+              error: `${key}.${field} harus berupa angka dari 0 sampai ${MAX_VALUE}.`,
+            },
             { status: 400 }
           );
         }
       }
 
       clean[key] = {
-        x: Math.max(-50, Math.min(150, part.x)),
-        y: Math.max(-50, Math.min(150, part.y)),
-        w: Math.max(1, Math.min(150, part.w)),
-        h: Math.max(1, Math.min(150, part.h)),
+        x: part.x,
+        y: part.y,
+        w: part.w,
+        h: part.h,
         locked: Boolean(part.locked),
       };
     }
@@ -131,7 +152,9 @@ export async function POST(req: Request) {
           layout: clean,
           updated_at: new Date().toISOString(),
         },
-        { onConflict: "id" }
+        {
+          onConflict: "id",
+        }
       );
 
     if (error) throw error;
@@ -139,18 +162,18 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       message: "Karakter berhasil disimpan.",
+      layout: clean,
     });
   } catch (error: any) {
-    console.error("[BARA MASCOT SAVE]", error);
+    console.error("[BARA MASCOT POST]", error);
 
     return NextResponse.json(
-      { error: error.message || "Gagal menyimpan layout." },
       {
-        status:
-          error.message === "ADMIN_PANEL_LOCKED"
-            ? 403
-            : errorStatus(error),
+        error: error.message || "Gagal menyimpan layout.",
+      },
+      {
+        status: errorStatus(error),
       }
     );
   }
-}
+    }
