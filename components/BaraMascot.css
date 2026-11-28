@@ -1,16 +1,21 @@
 
-/* =================================
-   BARA MASCOT
-================================= */
+.bara-mascot-root {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
 
 .bara-character {
   position: relative;
   width: 320px;
   height: 350px;
-  flex: 0 0 350px;
+  max-width: 100%;
   margin: 0 auto;
   isolation: isolate;
   overflow: visible;
+  touch-action: pan-y;
 }
 
 .bara-part {
@@ -21,192 +26,176 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
+  -webkit-user-select: none;
 }
 
-/* =================================
-   KAKI KIRI
-================================= */
-
-.leg-left {
-  position: absolute;
-  width: 25%;
-  height: 25%;
-  left: 27%;
-  bottom: 8%;
-  z-index: 2;
-  object-fit: contain;
+.bara-character.is-editing {
+  touch-action: none;
+  outline: 1px dashed #b9ef77;
+  outline-offset: 3px;
+  border-radius: 8px;
 }
 
-/* =================================
-   KAKI KANAN
-================================= */
-
-.leg-right {
-  position: absolute;
-  width: 25%;
-  height: 25%;
-  right: 27%;
-  bottom: 8%;
-  z-index: 2;
-  object-fit: contain;
+.bara-character.is-editing .bara-part {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
 }
 
-/* =================================
-   TANGAN KIRI
-   POSISI MENGIKUTI TANDA HIJAU
-================================= */
-
-.arm-left {
-  position: absolute;
-  width: 32%;
-  height: 34%;
-  left: 0%;
-  top: 53%;
-  z-index: 2;
-  object-fit: contain;
-  transform-origin: 85% 20%;
-  animation: left-wave 1.8s ease-in-out infinite;
+.bara-character.is-editing .bara-part:active {
+  cursor: grabbing;
 }
 
-/* =================================
-   TANGAN KANAN
-   POSISI MENGIKUTI TANDA HIJAU
-================================= */
-
-.arm-right {
-  position: absolute;
-  width: 32%;
-  height: 34%;
-  right: -1%;
-  top: 47%;
-  z-index: 2;
-  object-fit: contain;
-  transform-origin: 15% 20%;
-  animation: right-wave 1.8s ease-in-out infinite;
+.bara-character.is-editing .bara-selected {
+  outline: 2px solid #b9ef77;
+  outline-offset: 2px;
+  filter: drop-shadow(0 0 5px #b9ef7770);
 }
 
-/* =================================
-   BADAN
-================================= */
-
-.body {
-  position: absolute;
-  width: 54%;
-  height: 45%;
-  left: 23%;
-  top: 35%;
-  z-index: 3;
-  object-fit: contain;
-  transform-origin: 50% 15%;
-  animation: body-idle 3s ease-in-out infinite;
+.bara-character.is-editing .bara-locked {
+  outline: 1px dashed #ffbd66;
+  opacity: .85;
+  cursor: not-allowed;
 }
 
-/* =================================
-   KEPALA
-================================= */
-
-.head {
-  position: absolute;
-  width: 60%;
-  height: 40%;
-  left: 20%;
-  top: 10%;
-  z-index: 5;
-  object-fit: contain;
-  transform-origin: 50% 90%;
-  animation: head-idle 3s ease-in-out infinite;
+.bara-admin-editor {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
 }
 
-/* =================================
-   ANIMASI BADAN
-================================= */
-
-@keyframes body-idle {
-  0%, 100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-2px);
-  }
+.bara-editor-toggle {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #b9ef77;
+  border-radius: 10px;
+  background: #1c2a22;
+  color: #c6f58b;
+  font-weight: 900;
+  letter-spacing: 1px;
 }
 
-/* =================================
-   ANIMASI KEPALA
-================================= */
-
-@keyframes head-idle {
-  0%, 100% {
-    transform: rotate(-1deg) translateY(0);
-  }
-
-  50% {
-    transform: rotate(1deg) translateY(-2px);
-  }
+.bara-editor-panel {
+  margin-top: 10px;
+  padding: 13px;
+  border: 1px solid #43505e;
+  border-radius: 13px;
+  background: #101a24;
+  color: #eaf0f5;
 }
 
-/* =================================
-   ANIMASI TANGAN KIRI
-================================= */
-
-@keyframes left-wave {
-  0%, 100% {
-    transform: rotate(-2deg);
-  }
-
-  25% {
-    transform: rotate(3deg);
-  }
-
-  50% {
-    transform: rotate(5deg);
-  }
-
-  75% {
-    transform: rotate(1deg);
-  }
+.bara-editor-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
 }
 
-/* =================================
-   ANIMASI TANGAN KANAN
-================================= */
-
-@keyframes right-wave {
-  0%, 100% {
-    transform: rotate(2deg);
-  }
-
-  25% {
-    transform: rotate(-3deg);
-  }
-
-  50% {
-    transform: rotate(-5deg);
-  }
-
-  75% {
-    transform: rotate(-1deg);
-  }
+.bara-editor-heading strong {
+  font-size: 13px;
+  letter-spacing: 1px;
 }
 
-/* =================================
-   RESPONSIVE HP
-================================= */
+.bara-editor-heading small {
+  color: #b9ef77;
+  font-size: 11px;
+}
+
+.bara-part-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.bara-part-list button,
+.bara-editor-actions button {
+  min-height: 38px;
+  padding: 8px;
+  border: 1px solid #43505e;
+  border-radius: 8px;
+  background: #202d39;
+  color: #edf4fb;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.bara-part-list button.chosen {
+  border-color: #b9ef77;
+  background: #2d412d;
+  color: #d4ffa0;
+}
+
+.bara-editor-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.bara-editor-controls label {
+  display: grid;
+  grid-template-columns: 75px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+  color: #c4d0da;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.bara-editor-controls input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #b9ef77;
+}
+
+.bara-editor-controls span {
+  text-align: right;
+  color: #b9ef77;
+  font-variant-numeric: tabular-nums;
+}
+
+.bara-editor-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 15px;
+}
+
+.bara-editor-actions button {
+  min-height: 42px;
+}
+
+.bara-editor-actions .bara-save-now {
+  background: #b9ef77;
+  border-color: #b9ef77;
+  color: #172018;
+}
+
+.bara-editor-actions .bara-reset {
+  background: #713c42;
+  border-color: #a65c64;
+}
+
+.bara-editor-help {
+  display: block;
+  margin-top: 12px;
+  color: #aebdca;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.bara-loading {
+  color: #b9ef77;
+  font-size: 11px;
+}
 
 @media (max-width: 480px) {
   .bara-character {
     width: 290px;
     height: 320px;
-    flex-basis: 320px;
   }
-}
 
-/* =================================
-   REDUCE MOTION
-================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  .bara-part {
-    animation: none !important;
+  .bara-editor-panel {
+    padding: 10px;
   }
 }
