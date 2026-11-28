@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./BaraMascot.css";
 
 type PartKey =
@@ -58,33 +58,6 @@ export default function BaraMascot() {
     startY: number;
   } | null>(null);
 
-  const save = useCallback(async (next: Layout) => {
-    if (!canEdit) return;
-
-    setSaving(true);
-
-    try {
-      const response = await fetch("/api/mascot-layout", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ layout: next }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Gagal menyimpan.");
-      }
-
-      setStatus("Tersimpan otomatis ✓");
-    } catch (error: any) {
-      setStatus(error.message || "Gagal menyimpan.");
-    } finally {
-      setSaving(false);
-    }
-  }, [canEdit]);
-
   useEffect(() => {
     let active = true;
 
@@ -97,15 +70,19 @@ export default function BaraMascot() {
 
         const data = await response.json();
 
-        if (!response.ok) throw new Error(data.error || "Gagal memuat.");
+        if (!response.ok) {
+          throw new Error(data.error || "Gagal memuat karakter.");
+        }
 
         if (!active) return;
 
         setLayout(data.layout || DEFAULT_LAYOUT);
         setCanEdit(Boolean(data.canEdit));
-        setStatus(data.canEdit ? "ADMIN EDITOR SIAP" : "CHARACTER DISPLAY");
-      } catch {
-        if (active) setStatus("Gagal memuat karakter.");
+        setStatus("KARAKTER SIAP");
+      } catch (error: any) {
+        if (active) {
+          setStatus(error.message || "Gagal memuat karakter.");
+        }
       } finally {
         if (active) setReady(true);
       }
@@ -157,8 +134,8 @@ export default function BaraMascot() {
     const dy = ((event.clientY - drag.pointerY) / rect.height) * 100;
 
     updatePart(drag.id, {
-      x: drag.startX + dx,
-      y: drag.startY + dy,
+      x: Math.max(-50, Math.min(150, drag.startX + dx)),
+      y: Math.max(-50, Math.min(150, drag.startY + dy)),
     });
   }
 
@@ -176,15 +153,34 @@ export default function BaraMascot() {
     }));
   }
 
-  useEffect(() => {
-    if (!canEdit || !editing || !ready) return;
+  async function saveNow() {
+    if (saving) return;
 
-    const timer = window.setTimeout(() => {
-      void save(layout);
-    }, 700);
+    setSaving(true);
+    setStatus("MENYIMPAN...");
 
-    return () => window.clearTimeout(timer);
-  }, [layout, canEdit, editing, ready, save]);
+    try {
+      const response = await fetch("/api/mascot-layout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ layout }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Gagal menyimpan.");
+      }
+
+      setStatus("TERSIMPAN ✓");
+      setEditing(false);
+    } catch (error: any) {
+      setStatus(error.message || "Gagal menyimpan.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const selectedPart = layout[selected];
 
@@ -238,7 +234,7 @@ export default function BaraMascot() {
             className="bara-editor-toggle"
             onClick={() => setEditing((value) => !value)}
           >
-            {editing ? "TUTUP EDITOR ▲" : "EDIT KARAKTER ⚙"}
+            {editing ? "TUTUP EDITOR ▲" : "EDIT POSISI KARAKTER ⚙"}
           </button>
 
           {editing && (
@@ -262,61 +258,29 @@ export default function BaraMascot() {
               </div>
 
               <div className="bara-editor-controls">
-                <label>
-                  POSISI X
-                  <input
-                    type="range"
-                    min="-20"
-                    max="120"
-                    value={selectedPart.x}
-                    onChange={(e) =>
-                      updatePart(selected, { x: Number(e.target.value) })
-                    }
-                  />
-                  <span>{selectedPart.x.toFixed(1)}%</span>
-                </label>
-
-                <label>
-                  POSISI Y
-                  <input
-                    type="range"
-                    min="-20"
-                    max="120"
-                    value={selectedPart.y}
-                    onChange={(e) =>
-                      updatePart(selected, { y: Number(e.target.value) })
-                    }
-                  />
-                  <span>{selectedPart.y.toFixed(1)}%</span>
-                </label>
-
-                <label>
-                  LEBAR
-                  <input
-                    type="range"
-                    min="5"
-                    max="100"
-                    value={selectedPart.w}
-                    onChange={(e) =>
-                      updatePart(selected, { w: Number(e.target.value) })
-                    }
-                  />
-                  <span>{selectedPart.w.toFixed(1)}%</span>
-                </label>
-
-                <label>
-                  TINGGI
-                  <input
-                    type="range"
-                    min="5"
-                    max="100"
-                    value={selectedPart.h}
-                    onChange={(e) =>
-                      updatePart(selected, { h: Number(e.target.value) })
-                    }
-                  />
-                  <span>{selectedPart.h.toFixed(1)}%</span>
-                </label>
+                {([
+                  ["POSISI X", "x", -20, 120],
+                  ["POSISI Y", "y", -20, 120],
+                  ["LEBAR", "w", 5, 100],
+                  ["TINGGI", "h", 5, 100],
+                ] as const).map(([label, field, min, max]) => (
+                  <label key={field}>
+                    {label}
+                    <input
+                      type="range"
+                      min={min}
+                      max={max}
+                      value={selectedPart[field]}
+                      disabled={field !== "x" && field !== "y" && selectedPart.locked}
+                      onChange={(event) =>
+                        updatePart(selected, {
+                          [field]: Number(event.target.value),
+                        })
+                      }
+                    />
+                    <span>{selectedPart[field].toFixed(1)}%</span>
+                  </label>
+                ))}
               </div>
 
               <div className="bara-editor-actions">
@@ -327,26 +291,23 @@ export default function BaraMascot() {
                     })
                   }
                 >
-                  {selectedPart.locked ? "BUKA KUNCI" : "KUNCI BAGIAN"}
+                  {selectedPart.locked ? "BUKA KUNCI BAGIAN" : "KUNCI BAGIAN"}
                 </button>
 
-                <button
-                  onClick={() => togglePair("arm-left", "arm-right")}
-                >
+                <button onClick={() => togglePair("arm-left", "arm-right")}>
                   KUNCI / BUKA KEDUA TANGAN
                 </button>
 
-                <button
-                  onClick={() => togglePair("leg-left", "leg-right")}
-                >
+                <button onClick={() => togglePair("leg-left", "leg-right")}>
                   KUNCI / BUKA KEDUA KAKI
                 </button>
 
                 <button
                   className="bara-save-now"
-                  onClick={() => void save(layout)}
+                  disabled={saving}
+                  onClick={() => void saveNow()}
                 >
-                  SIMPAN SEKARANG
+                  {saving ? "MENYIMPAN..." : "SIMPAN & KUNCI ✓"}
                 </button>
 
                 <button
@@ -362,8 +323,9 @@ export default function BaraMascot() {
               </div>
 
               <small className="bara-editor-help">
-                Ketuk bagian karakter lalu geser dengan jari. Perubahan
-                otomatis tersimpan untuk semua pengguna.
+                Ketuk bagian untuk memilih, geser dengan jari untuk
+                memindahkan. Atur ukuran dengan slider. Tekan SIMPAN & KUNCI
+                setelah selesai.
               </small>
             </div>
           )}
@@ -374,4 +336,3 @@ export default function BaraMascot() {
     </div>
   );
       }
-                    
