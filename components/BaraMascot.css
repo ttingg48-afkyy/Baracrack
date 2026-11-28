@@ -1,4 +1,8 @@
 
+/* =================================
+   BARA MASCOT
+================================= */
+
 .bara-character {
   position: relative;
   width: 320px;
@@ -16,88 +20,178 @@
   object-position: center;
   pointer-events: none;
   user-select: none;
+  -webkit-user-drag: none;
 }
 
-/* KAKI: NAIK DAN MASUK KE BAWAH ROK */
+/* =================================
+   KAKI KIRI
+================================= */
+
 .leg-left {
+  position: absolute;
   width: 25%;
   height: 25%;
   left: 27%;
   bottom: 8%;
   z-index: 2;
+  object-fit: contain;
 }
 
+/* =================================
+   KAKI KANAN
+================================= */
+
 .leg-right {
+  position: absolute;
   width: 25%;
   height: 25%;
   right: 27%;
   bottom: 8%;
   z-index: 2;
+  object-fit: contain;
 }
 
-/* BADAN: BAGIAN UTAMA */
+/* =================================
+   TANGAN KIRI
+   POSISI MENGIKUTI TANDA HIJAU
+================================= */
+
+.arm-left {
+  position: absolute;
+  width: 32%;
+  height: 34%;
+  left: 0%;
+  top: 53%;
+  z-index: 2;
+  object-fit: contain;
+  transform-origin: 85% 20%;
+  animation: left-wave 1.8s ease-in-out infinite;
+}
+
+/* =================================
+   TANGAN KANAN
+   POSISI MENGIKUTI TANDA HIJAU
+================================= */
+
+.arm-right {
+  position: absolute;
+  width: 32%;
+  height: 34%;
+  right: -1%;
+  top: 47%;
+  z-index: 2;
+  object-fit: contain;
+  transform-origin: 15% 20%;
+  animation: right-wave 1.8s ease-in-out infinite;
+}
+
+/* =================================
+   BADAN
+================================= */
+
 .body {
+  position: absolute;
   width: 54%;
   height: 45%;
   left: 23%;
   top: 35%;
   z-index: 3;
+  object-fit: contain;
   transform-origin: 50% 15%;
   animation: body-idle 3s ease-in-out infinite;
 }
 
-/* TANGAN: LEBIH KECIL DAN MENDEKAT KE BAHU */
-.arm-left {
-  width: 30%;
-  height: 33%;
-  left: 8%;
-  top: 38%;
-  z-index: 2;
-  transform-origin: 88% 25%;
-  animation: left-wave 1.5s ease-in-out infinite;
-}
+/* =================================
+   KEPALA
+================================= */
 
-.arm-right {
-  width: 30%;
-  height: 33%;
-  right: 8%;
-  top: 38%;
-  z-index: 2;
-  transform-origin: 12% 25%;
-  animation: right-wave 1.7s ease-in-out infinite;
-}
-
-/* KEPALA: LEBIH BESAR DAN TURUN KE KERAH */
 .head {
+  position: absolute;
   width: 60%;
   height: 40%;
   left: 20%;
   top: 10%;
   z-index: 5;
+  object-fit: contain;
   transform-origin: 50% 90%;
   animation: head-idle 3s ease-in-out infinite;
 }
 
-/* ANIMASI HALUS */
+/* =================================
+   ANIMASI BADAN
+================================= */
+
 @keyframes body-idle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-2px);
+  }
 }
+
+/* =================================
+   ANIMASI KEPALA
+================================= */
 
 @keyframes head-idle {
-  0%, 100% { transform: rotate(-1deg); }
-  50% { transform: rotate(1deg) translateY(-2px); }
+  0%, 100% {
+    transform: rotate(-1deg) translateY(0);
+  }
+
+  50% {
+    transform: rotate(1deg) translateY(-2px);
+  }
 }
+
+/* =================================
+   ANIMASI TANGAN KIRI
+================================= */
 
 @keyframes left-wave {
-  0%, 100% { transform: rotate(-4deg); }
-  50% { transform: rotate(9deg); }
+  0%, 100% {
+    transform: rotate(-2deg);
+  }
+
+  25% {
+    transform: rotate(3deg);
+  }
+
+  50% {
+    transform: rotate(5deg);
+  }
+
+  75% {
+    transform: rotate(1deg);
+  }
 }
 
+/* =================================
+   ANIMASI TANGAN KANAN
+================================= */
+
 @keyframes right-wave {
-  0%, 100% { transform: rotate(4deg); }
-  50% { transform: rotate(-9deg); }
+  0%, 100% {
+    transform: rotate(2deg);
+  }
+
+  25% {
+    transform: rotate(-3deg);
+  }
+
+  50% {
+    transform: rotate(-5deg);
+  }
+
+  75% {
+    transform: rotate(-1deg);
+  }
 }
+
+/* =================================
+   RESPONSIVE HP
+================================= */
 
 @media (max-width: 480px) {
   .bara-character {
@@ -106,6 +200,10 @@
     flex-basis: 320px;
   }
 }
+
+/* =================================
+   REDUCE MOTION
+================================= */
 
 @media (prefers-reduced-motion: reduce) {
   .bara-part {
