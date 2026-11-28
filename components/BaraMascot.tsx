@@ -22,6 +22,8 @@ type Part = {
 
 type Layout = Record<PartKey, Part>;
 
+const MAX_VALUE = 9282828;
+
 const DEFAULT_LAYOUT: Layout = {
   head: { x: 20, y: 10, w: 60, h: 40, locked: false },
   body: { x: 23, y: 35, w: 54, h: 45, locked: false },
@@ -84,7 +86,9 @@ export default function BaraMascot({
         setCanEdit(Boolean(data.canEdit));
         setStatus("KARAKTER SIAP");
       } catch (error: any) {
-        if (active) setStatus(error.message || "Gagal memuat.");
+        if (active) {
+          setStatus(error.message || "Gagal memuat karakter.");
+        }
       }
     }
 
@@ -102,7 +106,10 @@ export default function BaraMascot({
     }));
   }
 
-  function startDrag(event: React.PointerEvent<HTMLImageElement>, id: PartKey) {
+  function startDrag(
+    event: React.PointerEvent<HTMLImageElement>,
+    id: PartKey
+  ) {
     if (!editorMode || !canEdit || layout[id].locked) return;
 
     event.preventDefault();
@@ -140,8 +147,8 @@ export default function BaraMascot({
     const dy = ((event.clientY - drag.pointerY) / drag.height) * 100;
 
     updatePart(drag.id, {
-      x: Math.max(-50, Math.min(150, drag.startX + dx)),
-      y: Math.max(-50, Math.min(150, drag.startY + dy)),
+      x: Math.max(0, Math.min(MAX_VALUE, drag.startX + dx)),
+      y: Math.max(0, Math.min(MAX_VALUE, drag.startY + dy)),
     });
   }
 
@@ -149,6 +156,24 @@ export default function BaraMascot({
     if (dragRef.current?.pointerId === event.pointerId) {
       dragRef.current = null;
     }
+  }
+
+  function changeValue(
+    field: "x" | "y" | "w" | "h",
+    rawValue: string
+  ) {
+    if (rawValue === "") {
+      updatePart(selected, { [field]: 0 });
+      return;
+    }
+
+    const value = Number(rawValue);
+
+    if (!Number.isFinite(value)) return;
+
+    updatePart(selected, {
+      [field]: Math.max(0, Math.min(MAX_VALUE, value)),
+    });
   }
 
   function togglePair(left: PartKey, right: PartKey) {
@@ -173,7 +198,9 @@ export default function BaraMascot({
       const response = await fetch("/api/mascot-layout", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ layout }),
       });
 
@@ -196,7 +223,9 @@ export default function BaraMascot({
   return (
     <div className="bara-mascot-root">
       <div
-        className={`bara-character ${editorMode && canEdit ? "is-editing" : ""}`}
+        className={`bara-character ${
+          editorMode && canEdit ? "is-editing" : ""
+        }`}
       >
         {PARTS.map((part) => {
           const p = layout[part.id];
@@ -207,12 +236,16 @@ export default function BaraMascot({
               src={part.src}
               alt={part.label}
               draggable={false}
-              onPointerDown={(event) => startDrag(event, part.id)}
+              onPointerDown={(event) =>
+                startDrag(event, part.id)
+              }
               onPointerMove={moveDrag}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
               onClick={() => {
-                if (editorMode && canEdit) setSelected(part.id);
+                if (editorMode && canEdit) {
+                  setSelected(part.id);
+                }
               }}
               className={[
                 "bara-part",
@@ -227,11 +260,17 @@ export default function BaraMascot({
                 width: `${p.w}%`,
                 height: `${p.h}%`,
                 zIndex:
-                  part.id === "head" ? 6 :
-                  part.id === "body" ? 5 :
-                  part.id.startsWith("arm") ? 4 : 3,
-                pointerEvents: editorMode && canEdit ? "auto" : "none",
-                touchAction: editorMode && canEdit ? "none" : "auto",
+                  part.id === "head"
+                    ? 6
+                    : part.id === "body"
+                    ? 5
+                    : part.id.startsWith("arm")
+                    ? 4
+                    : 3,
+                pointerEvents:
+                  editorMode && canEdit ? "auto" : "none",
+                touchAction:
+                  editorMode && canEdit ? "none" : "auto",
                 cursor: p.locked ? "not-allowed" : "grab",
               }}
             />
@@ -253,20 +292,23 @@ export default function BaraMascot({
             <div className="bara-editor-panel">
               <div className="bara-editor-heading">
                 <strong>✦ EDITOR KARAKTER</strong>
-                <small>{saving ? "MENYIMPAN..." : status}</small>
+                <small>
+                  {saving ? "MENYIMPAN..." : status}
+                </small>
               </div>
 
               <p className="bara-editor-help">
-                Ketuk bagian untuk memilih. Geser bagian langsung dengan
-                jari untuk memindahkan. Gunakan slider untuk mengubah
-                posisi dan ukuran.
+                Pilih bagian karakter. Geser dengan jari atau masukkan
+                angka secara langsung.
               </p>
 
               <div className="bara-part-list">
                 {PARTS.map((part) => (
                   <button
                     key={part.id}
-                    className={selected === part.id ? "chosen" : ""}
+                    className={
+                      selected === part.id ? "chosen" : ""
+                    }
                     onClick={() => setSelected(part.id)}
                   >
                     {part.label}
@@ -276,78 +318,48 @@ export default function BaraMascot({
               </div>
 
               <div className="bara-editor-controls">
-                <label>
-                  POSISI X
-                  <input
-                    type="range"
-                    min="-20"
-                    max="120"
-                    value={current.x}
-                    disabled={current.locked}
-                    onChange={(e) =>
-                      updatePart(selected, { x: Number(e.target.value) })
-                    }
-                  />
-                  <span>{Math.round(current.x)}%</span>
-                </label>
-
-                <label>
-                  POSISI Y
-                  <input
-                    type="range"
-                    min="-20"
-                    max="120"
-                    value={current.y}
-                    disabled={current.locked}
-                    onChange={(e) =>
-                      updatePart(selected, { y: Number(e.target.value) })
-                    }
-                  />
-                  <span>{Math.round(current.y)}%</span>
-                </label>
-
-                <label>
-                  LEBAR
-                  <input
-                    type="range"
-                    min="5"
-                    max="120"
-                    value={current.w}
-                    disabled={current.locked}
-                    onChange={(e) =>
-                      updatePart(selected, { w: Number(e.target.value) })
-                    }
-                  />
-                  <span>{Math.round(current.w)}%</span>
-                </label>
-
-                <label>
-                  TINGGI
-                  <input
-                    type="range"
-                    min="5"
-                    max="120"
-                    value={current.h}
-                    disabled={current.locked}
-                    onChange={(e) =>
-                      updatePart(selected, { h: Number(e.target.value) })
-                    }
-                  />
-                  <span>{Math.round(current.h)}%</span>
-                </label>
+                {(
+                  [
+                    ["POSISI X", "x"],
+                    ["POSISI Y", "y"],
+                    ["LEBAR", "w"],
+                    ["TINGGI", "h"],
+                  ] as const
+                ).map(([label, field]) => (
+                  <label key={field}>
+                    {label}
+                    <input
+                      type="number"
+                      min="0"
+                      max={MAX_VALUE}
+                      step="1"
+                      value={current[field]}
+                      disabled={current.locked}
+                      onChange={(event) =>
+                        changeValue(field, event.target.value)
+                      }
+                    />
+                  </label>
+                ))}
               </div>
 
               <div className="bara-editor-actions">
                 <button
                   onClick={() =>
-                    updatePart(selected, { locked: !current.locked })
+                    updatePart(selected, {
+                      locked: !current.locked,
+                    })
                   }
                 >
-                  {current.locked ? "BUKA KUNCI BAGIAN" : "KUNCI BAGIAN"}
+                  {current.locked
+                    ? "BUKA KUNCI BAGIAN"
+                    : "KUNCI BAGIAN"}
                 </button>
 
                 <button
-                  onClick={() => togglePair("arm-left", "arm-right")}
+                  onClick={() =>
+                    togglePair("arm-left", "arm-right")
+                  }
                 >
                   {layout["arm-left"].locked &&
                   layout["arm-right"].locked
@@ -356,7 +368,9 @@ export default function BaraMascot({
                 </button>
 
                 <button
-                  onClick={() => togglePair("leg-left", "leg-right")}
+                  onClick={() =>
+                    togglePair("leg-left", "leg-right")
+                  }
                 >
                   {layout["leg-left"].locked &&
                   layout["leg-right"].locked
@@ -380,7 +394,9 @@ export default function BaraMascot({
                   disabled={saving}
                   onClick={() => void saveNow()}
                 >
-                  {saving ? "MENYIMPAN..." : "SIMPAN PERUBAHAN ✓"}
+                  {saving
+                    ? "MENYIMPAN..."
+                    : "SIMPAN PERUBAHAN ✓"}
                 </button>
               </div>
             </div>
@@ -389,5 +405,5 @@ export default function BaraMascot({
       )}
     </div>
   );
-                  }
-                  
+    }
+        
