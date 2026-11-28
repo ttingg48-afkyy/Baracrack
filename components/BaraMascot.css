@@ -1,8 +1,4 @@
 
-/* ========================================
-   BARA MASCOT ROOT
-======================================== */
-
 .bara-mascot-root {
   width: 100%;
   display: flex;
@@ -11,10 +7,6 @@
   gap: 18px;
   box-sizing: border-box;
 }
-
-/* ========================================
-   CHARACTER STAGE
-======================================== */
 
 .bara-character {
   position: relative;
@@ -44,13 +36,114 @@
   -webkit-user-select: none;
   -webkit-user-drag: none;
   transform-origin: center center;
+  transform: rotate(var(--bara-rotation, 0deg));
 }
+
+/* ========================================
+   ANIMATION
+   Kaki tetap diam.
+   Badan, kepala, dan tangan bergerak.
+======================================== */
+
+.bara-character.is-animated .bara-body {
+  animation: baraBodyMove 2.8s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+.bara-character.is-animated .bara-head {
+  transform-origin: 50% 85%;
+  animation: baraHeadMove 2.4s ease-in-out infinite;
+}
+
+.bara-character.is-animated .bara-arm-left {
+  transform-origin: 85% 20%;
+  animation: baraLeftArmMove 1.8s ease-in-out infinite;
+}
+
+.bara-character.is-animated .bara-arm-right {
+  transform-origin: 15% 20%;
+  animation: baraRightArmMove 2.1s ease-in-out infinite;
+}
+
+/* Badan naik turun perlahan */
+
+@keyframes baraBodyMove {
+  0%, 100% {
+    transform:
+      translateY(0)
+      rotate(var(--bara-rotation, 0deg));
+  }
+
+  50% {
+    transform:
+      translateY(-5px)
+      rotate(calc(var(--bara-rotation, 0deg) + 1deg));
+  }
+}
+
+/* Kepala mengangguk dan sedikit miring */
+
+@keyframes baraHeadMove {
+  0%, 100% {
+    transform:
+      translateY(0)
+      rotate(var(--bara-rotation, 0deg));
+  }
+
+  35% {
+    transform:
+      translateY(-4px)
+      rotate(calc(var(--bara-rotation, 0deg) - 3deg));
+  }
+
+  70% {
+    transform:
+      translateY(1px)
+      rotate(calc(var(--bara-rotation, 0deg) + 3deg));
+  }
+}
+
+/* Tangan kiri bergerak sendiri */
+
+@keyframes baraLeftArmMove {
+  0%, 100% {
+    transform: rotate(var(--bara-rotation, 0deg));
+  }
+
+  50% {
+    transform:
+      rotate(calc(var(--bara-rotation, 0deg) + 15deg));
+  }
+}
+
+/* Tangan kanan bergerak sendiri */
+
+@keyframes baraRightArmMove {
+  0%, 100% {
+    transform: rotate(var(--bara-rotation, 0deg));
+  }
+
+  50% {
+    transform:
+      rotate(calc(var(--bara-rotation, 0deg) - 13deg));
+  }
+}
+
+/* Animasi berhenti ketika sedang diedit */
+
+.bara-character.is-editing .bara-part {
+  animation: none !important;
+}
+
+/* Bagian terpilih */
 
 .bara-part.bara-selected {
   outline: 2px dashed #b9ef77;
   outline-offset: 2px;
   filter: drop-shadow(0 0 5px rgba(185, 239, 119, 0.55));
 }
+
+/* Bagian terkunci */
 
 .bara-part.bara-locked {
   outline: 2px dashed #ff9b55;
@@ -59,7 +152,7 @@
 }
 
 /* ========================================
-   ADMIN EDITOR
+   EDITOR PANEL
 ======================================== */
 
 .bara-admin-editor {
@@ -132,10 +225,7 @@
   font-weight: 900;
   letter-spacing: 0.5px;
   cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .bara-part-list button:hover {
@@ -150,7 +240,6 @@
 
 /* ========================================
    SLIDER CONTROLS
-   Virtual slider: 1 step = 1 value
 ======================================== */
 
 .bara-editor-controls {
@@ -179,8 +268,6 @@
   letter-spacing: 0.3px;
 }
 
-/* Range input */
-
 .bara-editor-controls input[type="range"] {
   display: block;
   width: 100%;
@@ -200,20 +287,14 @@
   cursor: grabbing;
 }
 
-/* Chrome and Android track */
-
-.bara-editor-controls
-input[type="range"]::-webkit-slider-runnable-track {
+.bara-editor-controls input[type="range"]::-webkit-slider-runnable-track {
   width: 100%;
   height: 5px;
   border-radius: 20px;
   background: #394633;
 }
 
-/* Chrome and Android thumb */
-
-.bara-editor-controls
-input[type="range"]::-webkit-slider-thumb {
+.bara-editor-controls input[type="range"]::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   margin-top: -6.5px;
@@ -225,20 +306,14 @@ input[type="range"]::-webkit-slider-thumb {
   box-shadow: 0 0 0 2px rgba(185, 239, 119, 0.2);
 }
 
-/* Firefox track */
-
-.bara-editor-controls
-input[type="range"]::-moz-range-track {
+.bara-editor-controls input[type="range"]::-moz-range-track {
   width: 100%;
   height: 5px;
   border-radius: 20px;
   background: #394633;
 }
 
-/* Firefox thumb */
-
-.bara-editor-controls
-input[type="range"]::-moz-range-thumb {
+.bara-editor-controls input[type="range"]::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border: 2px solid #10150f;
@@ -251,8 +326,6 @@ input[type="range"]::-moz-range-thumb {
   opacity: 0.35;
   cursor: not-allowed;
 }
-
-/* Actual value display */
 
 .bara-control-value {
   min-width: 0;
@@ -287,10 +360,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 900;
   letter-spacing: 0.6px;
   cursor: pointer;
-  transition:
-    transform 0.12s ease,
-    background 0.12s ease,
-    border-color 0.12s ease;
+  transition: transform 0.12s ease, background 0.12s ease;
 }
 
 .bara-editor-actions button:active {
@@ -377,10 +447,6 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
-/* ========================================
-   SMALL MOBILE
-======================================== */
-
 @media (max-width: 340px) {
   .bara-editor-panel {
     padding: 10px;
@@ -394,5 +460,13 @@ input[type="range"]::-moz-range-thumb {
   .bara-control-label,
   .bara-control-value {
     font-size: 8px;
+  }
+}
+
+/* Respect reduced motion preference */
+
+@media (prefers-reduced-motion: reduce) {
+  .bara-character.is-animated .bara-part {
+    animation: none !important;
   }
 }
