@@ -1,0 +1,395 @@
+
+.tg-guide-trigger {
+  position: fixed;
+  right: 18px;
+  top: 18px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(0,0,0,.13);
+  border-radius: 13px;
+  background: #fff;
+  color: #111;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 5px 20px rgba(0,0,0,.12);
+  transition: transform .2s, box-shadow .2s;
+}
+
+.tg-guide-trigger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0,0,0,.2);
+}
+
+.tg-guide-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.tg-guide-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0,0,0,.72);
+  backdrop-filter: blur(8px);
+  animation: tgFade .2s ease;
+}
+
+.tg-guide-modal {
+  width: min(940px, 100%);
+  height: min(690px, 88vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 20px;
+  background: #111318;
+  color: #f4f4f5;
+  box-shadow: 0 25px 90px rgba(0,0,0,.5);
+  animation: tgSlide .25s ease;
+}
+
+.tg-guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 23px;
+  border-bottom: 1px solid #292b32;
+}
+
+.tg-guide-eyebrow {
+  color: #9ca3af;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.tg-guide-header h2 {
+  margin: 7px 0 3px;
+  font-size: 21px;
+  font-weight: 850;
+}
+
+.tg-guide-header p {
+  margin: 0;
+  color: #a1a1aa;
+  font-size: 12px;
+}
+
+.tg-guide-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #393b43;
+  border-radius: 11px;
+  background: #202229;
+  color: white;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+.tg-guide-close:hover {
+  background: #343741;
+}
+
+.tg-guide-progress {
+  height: 3px;
+  background: #292b32;
+}
+
+.tg-guide-progress-fill {
+  height: 100%;
+  background: #fff;
+  transition: width .25s ease;
+}
+
+.tg-guide-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+}
+
+.tg-guide-sidebar {
+  overflow-y: auto;
+  padding: 18px 12px;
+  border-right: 1px solid #292b32;
+}
+
+.tg-guide-sidebar-title {
+  padding: 0 9px 12px;
+  color: #858792;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 1px;
+}
+
+.tg-guide-step {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 9px;
+  margin-bottom: 5px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #a8aab3;
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tg-guide-step:hover {
+  background: #202229;
+  color: white;
+}
+
+.tg-guide-step.active {
+  border-color: #444650;
+  background: #292c35;
+  color: #fff;
+}
+
+.tg-guide-step-number {
+  flex-shrink: 0;
+  color: #8b8d98;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.tg-guide-step.active .tg-guide-step-number {
+  color: white;
+}
+
+.tg-guide-content {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 25px;
+}
+
+.tg-guide-content-top {
+  display: flex;
+  justify-content: space-between;
+  color: #9295a1;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 1px;
+}
+
+.tg-guide-content h3 {
+  margin: 15px 0 17px;
+  font-size: 23px;
+  font-weight: 850;
+}
+
+.tg-guide-description {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #d1d2d8;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.tg-guide-code {
+  margin-top: 20px;
+  overflow: hidden;
+  border: 1px solid #343741;
+  border-radius: 12px;
+  background: #090a0d;
+}
+
+.tg-guide-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 13px;
+  border-bottom: 1px solid #292b32;
+  color: #a0a2ad;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 1px;
+}
+
+.tg-guide-code-header button {
+  border: 1px solid #555966;
+  border-radius: 7px;
+  padding: 7px 10px;
+  background: #242730;
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tg-guide-code pre {
+  margin: 0;
+  padding: 15px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #e4e4e7;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.tg-guide-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 25px;
+  padding-top: 17px;
+  border-top: 1px solid #292b32;
+}
+
+.tg-guide-copy-all,
+.tg-guide-navigation button {
+  border: 1px solid #41444e;
+  border-radius: 9px;
+  padding: 10px 13px;
+  background: #242730;
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tg-guide-copy-all:hover,
+.tg-guide-navigation button:hover:not(:disabled) {
+  background: #383c47;
+}
+
+.tg-guide-navigation {
+  display: flex;
+  gap: 8px;
+}
+
+.tg-guide-navigation button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+@keyframes tgFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tgSlide {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 650px) {
+  .tg-guide-trigger {
+    top: auto;
+    right: 14px;
+    bottom: 18px;
+    width: 59px;
+    height: 59px;
+  }
+
+  .tg-guide-overlay {
+    padding: 10px;
+    align-items: center;
+  }
+
+  .tg-guide-modal {
+    height: 90dvh;
+    max-height: 780px;
+    border-radius: 16px;
+  }
+
+  .tg-guide-header {
+    padding: 15px;
+  }
+
+  .tg-guide-header h2 {
+    font-size: 17px;
+  }
+
+  .tg-guide-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tg-guide-sidebar {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 10px;
+    border-right: 0;
+    border-bottom: 1px solid #292b32;
+  }
+
+  .tg-guide-sidebar-title {
+    display: none;
+  }
+
+  .tg-guide-step {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 155px;
+    margin: 0;
+    padding: 9px;
+    font-size: 10px;
+  }
+
+  .tg-guide-content {
+    padding: 17px;
+  }
+
+  .tg-guide-content h3 {
+    font-size: 19px;
+  }
+
+  .tg-guide-description {
+    font-size: 12px;
+  }
+
+  .tg-guide-bottom {
+    align-items: stretch;
+  }
+
+  .tg-guide-copy-all {
+    width: 100%;
+  }
+
+  .tg-guide-navigation {
+    width: 100%;
+  }
+
+  .tg-guide-navigation button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-guide-overlay,
+  .tg-guide-modal {
+    animation: none;
+  }
+  }
