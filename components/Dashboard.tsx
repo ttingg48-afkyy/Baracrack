@@ -6,7 +6,6 @@ import { createBrowserClient } from "@supabase/ssr";
 import JsonPanel from "@/components/JsonPanel";
 import UpdateManager from "@/components/UpdateManager";
 import BaraMascot from "@/components/BaraMascot";
-import TelegramGuide from "@/components/TelegramGuide";
 
 type Tab = "terminal" | "files" | "editor";
 
@@ -743,31 +742,6 @@ export default function Dashboard({ maintenance }: DashboardProps) {
           accent-color: #b9ef77;
         }
 
-        .headerActions {
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          flex-wrap: wrap;
-          gap: 8px;
-        }
-
-        .tg-guide-trigger {
-          position: static !important;
-          display: flex;
-          flex-direction: row;
-          align-items: center;
-          justify-content: center;
-          width: auto;
-          height: 36px;
-          padding: 0 12px;
-          background: #ffffff;
-          color: #111111;
-          border: 1px solid #ffffff;
-          border-radius: 9px;
-          cursor: pointer;
-          gap: 7px;
-        }
-
         @media (max-width: 480px) {
           .portNoticeBackdrop {
             padding: 12px;
@@ -859,12 +833,9 @@ export default function Dashboard({ maintenance }: DashboardProps) {
         </div>
 
         <div className="headerActions">
-          <TelegramGuide />
-
           <button className="amber" onClick={() => setShowJsonPanel(true)}>
             JSON ↗
           </button>
-
           <button className="red" onClick={logout} disabled={busy}>
             LOGOUT
           </button>
