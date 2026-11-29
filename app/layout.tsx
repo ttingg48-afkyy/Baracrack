@@ -6,25 +6,31 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.baracracker.my.id"),
 
   title: {
-    default: "BARA CRACKER | Official Website",
-    template: "%s | BARA CRACKER",
+    default: "BARA TERMINAL | Official Website",
+    template: "%s | BARA TERMINAL",
   },
 
   description:
-    "BARA CRACKER adalah platform digital dengan sistem berbasis web. Kunjungi website resmi BARA CRACKER.",
+    "Official Website BARA TERMINAL. Panel unlimited storage by BARA CRACK. Web terminal dan digital control system.",
 
-  applicationName: "BARA CRACKER",
+  applicationName: "BARA TERMINAL",
 
   alternates: {
     canonical: "https://www.baracracker.my.id/",
   },
 
+  icons: {
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/favicon.png",
+  },
+
   openGraph: {
-    title: "BARA CRACKER | Official Website",
+    title: "BARA TERMINAL | Official Website",
     description:
-      "Website resmi BARA CRACKER.",
+      "Panel unlimited storage by BARA CRACK. Official Website BARA TERMINAL.",
     url: "https://www.baracracker.my.id/",
-    siteName: "BARA CRACKER",
+    siteName: "BARA TERMINAL",
     locale: "id_ID",
     type: "website",
   },
@@ -39,6 +45,14 @@ export const metadata: Metadata = {
   },
 };
 
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "BARA TERMINAL",
+  alternateName: "BARA CRACK",
+  url: "https://www.baracracker.my.id/",
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -46,7 +60,15 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(websiteSchema),
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
